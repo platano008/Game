@@ -144,3 +144,17 @@
 .sp.off{display:none}
 img.ground{user-select:none;-webkit-user-drag:none;pointer-events:none}
 canvas.ground{pointer-events:none;display:block}
+
+.sp.critter{transition:left 1s linear,top 1s linear}
+.sp.flipx svg{transform:scaleX(-1)}
+.sp.moving .hopbody{animation:hopb .38s ease-in-out infinite}
+@keyframes hopb{50%{transform:translateY(-5px)}}
+.sp.moving .legs{animation:legs .5s ease-in-out infinite}
+@keyframes legs{50%{transform:skewX(10deg)}}
+.sp .animal .head{transform-box:fill-box;transform-origin:100% 0}
+.sp:not(.moving) .animal .head{animation:graze 5s ease-in-out infinite}
+@keyframes graze{0%,55%,100%{transform:none}65%,85%{transform:rotate(-14deg) translateY(4px)}}
+.sp .glint{animation:glint 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes glint{0%,100%{opacity:.3}50%{opacity:1}}
+.sp.duck{transition:left 4s ease-in-out,top 4s ease-in-out}
+.view{background:#bfe6f1}
