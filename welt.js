@@ -15,9 +15,31 @@
   const pick = (l) => l[Math.floor(Math.random() * l.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   let seed = 11; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const pickR = (l) => l[Math.floor(R() * l.length)]; // fester Zufall: die Karte sieht bei jedem Laden gleich aus
+  // Farbstil wie in der gemütlichen Stube: warme braune Linien, sanfte, leicht entsättigte Farben
+  const LINE2 = "#6a4a3a", TC = new Map(), SC = new Map();
+  function toneHex(h) {
+    if (TC.has(h)) return TC.get(h);
+    let x = h.slice(1); if (x.length === 3) x = x.split("").map((c) => c + c).join("");
+    let r = parseInt(x.slice(0, 2), 16) / 255, g = parseInt(x.slice(2, 4), 16) / 255, b = parseInt(x.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    let hh = 0, ss = 0;
+    if (d) { ss = d / (1 - Math.abs(2 * l - 1)); hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; }
+    let out;
+    if (l < 0.3 && ss < 0.45) out = LINE2; // Linien
+    else {
+      ss *= 0.66; const L = 0.86 * l + 0.1;
+      const c = (1 - Math.abs(2 * L - 1)) * ss, X = c * (1 - Math.abs(((hh / 60) % 2) - 1)), m = L - c / 2;
+      const [a, bb, cc] = hh < 60 ? [c, X, 0] : hh < 120 ? [X, c, 0] : hh < 180 ? [0, c, X] : hh < 240 ? [0, X, c] : hh < 300 ? [X, 0, c] : [c, 0, X];
+      const w = (v, k) => Math.round(Math.min(255, (v + m) * 255 * 0.95 + k)); // ganz leicht ins Warme
+      out = "#" + [w(a, 12), w(bb, 8), w(cc, 2)].map((v) => v.toString(16).padStart(2, "0")).join("");
+    }
+    TC.set(h, out); return out;
+  }
+  const TONE = (str) => { let o = SC.get(str); if (o == null) { o = str.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, toneHex); if (SC.size > 800) SC.clear(); SC.set(str, o); } return o; };
   const GROW = { radieschen: 25, karotte: 35, tulpe: 40, erdbeere: 55, lavendel: 50, vergissmeinnicht: 60, sonnenblume: 70, kuerbis: 90 };
   const ICON = WS.ICON;
-  $("defs").innerHTML = WS.symbols;
+  $("defs").innerHTML = TONE(WS.symbols);
   const DROP = `<svg viewBox="0 0 30 36"><path d="M15 3 C9 12 4 18 4 23 A11 11 0 0 0 26 23 C26 18 21 12 15 3Z" fill="#9fc3e8" stroke="${LN}" stroke-width="2" stroke-linejoin="round"/><path d="M9 23 q0 4 4 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></svg>`;
   const stageOf = (g) => (g >= 1 ? 4 : g >= 0.7 ? 3 : g >= 0.4 ? 2 : g >= 0.12 ? 1 : 0);
   document.documentElement.style.setProperty("--night", 0);
@@ -101,7 +123,7 @@
     el.style.width = o.w + "px";
     if (o.h) el.style.height = o.h + "px";
     el.style.zIndex = o.z != null ? o.z : Math.round(o.y);
-    el.innerHTML = o.html();
+    el.innerHTML = TONE(o.html());
     if (anim) { el.classList.remove(anim); void el.offsetWidth; el.classList.add(anim); setTimeout(() => el.classList.remove(anim), 800); }
   }
   const S0 = (kind, x, y, w, html, foot, extra) => add(Object.assign({ kind, x, y, w, html, foot }, extra || {}));
@@ -124,7 +146,7 @@
   }
   const bush = (x, y, k) => S0("bush", x, y, 96, () => WS.bush(false, k), [70, 20]);
   const rock = (x, y, v, extra) => isoPut("rock", x, y, () => ISO.rock(v), Object.assign({ block: 1 }, extra || {}));
-  function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.a && segDist(x, y, b.a, b.b) < 90) || near(x, y, BR.steine, 70)) continue; const k = pick(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else isoPut("slab", x, y - 6, () => ISO.slab(R() < 0.5), { z: 1 }); } }
+  function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.a && segDist(x, y, b.a, b.b) < 90) || near(x, y, BR.steine, 70)) continue; const k = pickR(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else isoPut("slab", x, y - 6, () => ISO.slab(R() < 0.5), { z: 1 }); } }
 
   // Brücken & Steg (schräg)
   const bridges = {};
@@ -235,7 +257,7 @@
   const DRIFTS = [[WI.x - 220, WI.y + 10, 110, 60, "rosa"], [WI.x - 40, WI.y + 140, 90, 40, "gelb"], [WI.x + 160, WI.y + 140, 80, 42, "blau"], [WI.x - 60, WI.y - 80, 70, 36, "weiss"]];
   DRIFTS.forEach(([cx, cy, rx, ry, c]) => { for (let i = 0; i < 5; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 0.9; collectible("wild", cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, { color: c }); } });
   [[OS.x - 60, OS.y + 100, "gelb"], [OS.x + 200, OS.y - 20, "rosa"], [OS.x - 200, OS.y + 80, "blau"], [H0.x - 300, H0.y + 30, "rosa"], [H0.x + 400, H0.y + 20, "gelb"], [RU.x - 60, RU.y - 70, "weiss"]].forEach(([x, y, c]) => collectible("wild", x, y, { color: c }));
-  const nearTree = () => { for (let n = 0; n < 20; n++) { const t = pick(forestTrees), x = t[0] + (R() < 0.5 ? -1 : 1) * (40 + R() * 30), y = t[1] + 10 + R() * 30; if (inIsl(WA, x, y, true)) return [x, y]; } return [CLEAR.x + 80, CLEAR.y + 140]; };
+  const nearTree = () => { for (let n = 0; n < 20; n++) { const t = pickR(forestTrees), x = t[0] + (R() < 0.5 ? -1 : 1) * (40 + R() * 30), y = t[1] + 10 + R() * 30; if (inIsl(WA, x, y, true)) return [x, y]; } return [CLEAR.x + 80, CLEAR.y + 140]; };
   for (let i = 0; i < 12; i++) { const [x, y] = nearTree(); collectible("stick", x, y); }
   for (let i = 0; i < 10; i++) { const [x, y] = nearTree(); collectible("mush", x, y); }
   [[160, -150], [240, 40], [-80, 170], [-250, -60], [40, -220], [-200, 160], [-350, 40]].forEach(([dx, dy]) => { const x = CLEAR.x + dx, y = CLEAR.y + dy; if (inIsl(WA, x, y, true)) collectible("berry", x, y); });
@@ -255,36 +277,51 @@
     curve([BR.ost.b, [OS.x - 160, OS.y + 60], [OS.x, OS.y + 40], BR.steg.a]), curve([BR.nord.b, [WI.x + 80, WI.y + 90], [WI.x + 220, WI.y + 70]]), TRAIL
   ];
   function groundSVG() {
-    let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${WS.symbols}${Object.entries(ISL).map(([k, o]) => `<clipPath id="c-${k}"><path d="${ptsToD(o.poly)}Z"/></clipPath>`).join("")}</defs><rect width="${W}" height="${H}" fill="#bfe6f1"/>`, A = "";
-    for (let i = 0; i < 560; i++) { const x = R() * W, y = R() * H; if (onLand(x, y)) continue; s += `<path d="M${x} ${y} q5 -3 10 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${0.5 + R() * 0.4}"/>`; }
-    Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 34))}Z" fill="#d3f0f7"/>`; });
-    Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 18))}Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="16 22" stroke-linecap="round" opacity=".8"/>`; });
-    // Inseln mit sichtbarer Erdkante unten (Schrägansicht)
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${TONE(WS.symbols)}${Object.entries(ISL).map(([k, o]) => `<clipPath id="c-${k}"><path d="${ptsToD(o.poly)}Z"/></clipPath>`).join("")}</defs><rect width="${W}" height="${H}" fill="#cfe2dc"/>`, A = "";
+    // Wasser wie Karopapier
+    for (let x = 0; x <= W; x += 48) s += `<path d="M${x} 0 V${H}" stroke="#bfd6d0" stroke-width="1.3"/>`;
+    for (let y = 0; y <= H; y += 48) s += `<path d="M0 ${y} H${W}" stroke="#bfd6d0" stroke-width="1.3"/>`;
+    for (let i = 0; i < 260; i++) { const x = R() * W, y = R() * H; if (onLand(x, y)) continue; s += `<path d="M${x} ${y} q6 -3.4 12 0" stroke="#f3f7f1" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${0.55 + R() * 0.35}"/>`; }
+    Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 36))}Z" fill="#dcebe4"/>`; });
+    Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 20))}Z" fill="none" stroke="#f6f8f0" stroke-width="2.4" stroke-dasharray="14 20" stroke-linecap="round" opacity=".9"/>`; });
+    // Inseln wie dicke Bodenplatten: helle und dunkle Kante unten
     Object.entries(ISL).forEach(([k, o]) => {
-      const lip = o.poly.map(([x, y]) => [x, y + 16]);
-      s += `<path d="${ptsToD(lip)}Z" fill="#a88a63" stroke="${LN}" stroke-width="5" stroke-linejoin="round"/>`;
-      s += `<path d="${ptsToD(o.poly)}Z" fill="${k === "sand" ? "#efe2b8" : k === "wald" ? "#c9d47e" : "#d4dc8b"}"/>`;
+      s += `<path d="${ptsToD(o.poly.map(([x, y]) => [x, y + 22]))}Z" fill="#a97d5d" stroke="${LINE2}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += `<path d="${ptsToD(o.poly.map(([x, y]) => [x, y + 10]))}Z" fill="#c69d78"/>`;
+      s += `<path d="${ptsToD(o.poly)}Z" fill="${k === "sand" ? "#efdfba" : k === "wald" ? "#b9ca8f" : "#c4d39d"}"/>`;
       s += `<g clip-path="url(#c-${k})">`;
-      for (let i = 0; i < Math.round(o.rx * o.ry / 9000); i++) { const [x, y] = [o.x + (R() * 2 - 1) * o.rx, o.y + (R() * 2 - 1) * o.ry]; s += `<ellipse cx="${x}" cy="${y}" rx="${50 + R() * 110}" ry="${26 + R() * 50}" fill="${R() < 0.5 ? "#dde49c" : "#c7d27a"}" opacity=".6"/>`; }
-      s += `<path d="${ptsToD(o.poly)}Z" fill="none" stroke="#bcc96e" stroke-width="22"/>`;
-      s += `</g><path d="${ptsToD(o.poly)}Z" fill="none" stroke="${LN}" stroke-width="5" stroke-linejoin="round"/>`;
+      for (let i = 0; i < Math.round(o.rx * o.ry / 14000); i++) { const [x, y] = [o.x + (R() * 2 - 1) * o.rx, o.y + (R() * 2 - 1) * o.ry]; s += `<ellipse cx="${x}" cy="${y}" rx="${60 + R() * 100}" ry="${30 + R() * 46}" fill="${R() < 0.5 ? "#cddaa8" : "#b8c98f"}" opacity=".55"/>`; }
+      s += `<path d="${ptsToD(o.poly)}Z" fill="none" stroke="#b2c486" stroke-width="20"/>`;
+      s += `</g><path d="${ptsToD(o.poly)}Z" fill="none" stroke="${LINE2}" stroke-width="5" stroke-linejoin="round"/>`;
     });
-    s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.6}" fill="#e0dca0" opacity=".8"/>`;
-    PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#dde39c" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>`));
-    PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#e7eab0" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>`));
-    PATHS.forEach((p) => { for (let i = 0; i < p.length; i += 3) if (R() < 0.5) s += `<circle cx="${p[i][0] + (R() - 0.5) * 30}" cy="${p[i][1] + (R() - 0.5) * 24}" r="${1.6 + R() * 1.6}" fill="#c9cf8a"/>`; });
-    DRIFTS.forEach(([cx, cy, rx, ry, c]) => (s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.3}" ry="${ry * 1.3}" fill="${{ rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c]}" opacity=".25"/>`));
+    s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.6}" fill="#e4d5ad" opacity=".85"/>`;
+    PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#d8c29d" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>`));
+    PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#ecdcbb" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>`));
+    PATHS.forEach((p) => { for (let i = 0; i < p.length; i += 3) if (R() < 0.5) s += `<circle cx="${p[i][0] + (R() - 0.5) * 26}" cy="${p[i][1] + (R() - 0.5) * 20}" r="${1.6 + R() * 1.4}" fill="#cdb28d"/>`; });
+    // Holzterrasse am Hof, gebaut wie ein Dielenboden
+    (function deck() {
+      const la = 180, lb = 150, th = 9, c = [plaza[0] - 60, plaza[1] + 18], o = [c[0] - IC * la / 2 + IC * lb / 2, c[1] - IS * la / 2 - IS * lb / 2];
+      const P = (u, v) => [o[0] + IC * u - IC * v, o[1] + IS * u + IS * v], pts = (a) => a.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
+      const Lc = P(0, lb), Fc = P(la, lb), Rc = P(la, 0), dn = (q) => [q[0], q[1] + th];
+      s += `<polygon points="${pts([Lc, Fc, dn(Fc), dn(Lc)])}" fill="#bd9470" stroke="${LINE2}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      s += `<polygon points="${pts([Fc, Rc, dn(Rc), dn(Fc)])}" fill="#a57d5c" stroke="${LINE2}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      s += `<polygon points="${pts([o, Rc, Fc, Lc])}" fill="#e6c49f" stroke="${LINE2}" stroke-width="2.8" stroke-linejoin="round"/>`;
+      const n = Math.round(lb / 17);
+      for (let k = 1; k < n; k++) { const v = (lb * k) / n, a = P(0, v), b = P(la, v); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#c99f7b" stroke-width="1.6"/>`; }
+      for (let k = 0; k < n; k++) { const v0 = (lb * k) / n, v1 = (lb * (k + 1)) / n; [0.22, 0.58, 0.9].forEach((u0, j) => { const u = la * ((u0 + (k % 3) * 0.13) % 1); if (u < 12 || u > la - 12) return; const a = P(u, v0), b = P(u, v1); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#c99f7b" stroke-width="1.6"/>`; const d = P(u + 7, (v0 + v1) / 2); if (j !== 1) s += `<circle cx="${d[0]}" cy="${d[1]}" r="1.6" fill="#b48a66"/>`; }); }
+    })();
+    DRIFTS.forEach(([cx, cy, rx, ry, c]) => (s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.3}" ry="${ry * 1.3}" fill="${toneHex({ rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c])}" opacity=".22"/>`));
     for (let i = 0; i < 9; i++) { const x = WA.x - 260 + i * 26, y = WA.y + 240 - i * 22 + (i % 2) * 10; s += `<g transform="translate(${x} ${y})"><ellipse cx="-3" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/><ellipse cx="4" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/></g>`; }
-    const mini = ["#e0605a", "#fffaf6", "#f5d77d", "#f3a6b5", "#9fc0e0"];
+    const mini = ["#e0605a", "#fffaf6", "#f5d77d", "#f3a6b5", "#9fc0e0"].map(toneHex);
     Object.entries(ISL).forEach(([k, o]) => {
-      const n = Math.round(o.rx * o.ry / 1400);
+      const n = Math.round(o.rx * o.ry / 2600);
       for (let i = 0; i < n; i++) { const [x, y] = [o.x + (R() * 2 - 1) * o.rx, o.y + (R() * 2 - 1) * o.ry]; if (!inIsl(o, x, y, true)) continue; const r = R();
         if (r < 0.55) s += `<use xlink:href="#tuft" x="${x}" y="${y}" width="${18 + R() * 10}" height="15"/>`;
-        else if (r < 0.75) s += `<use xlink:href="#mini" x="${x}" y="${y}" width="${8 + R() * 4}" height="${8 + R() * 4}" color="${k === "wiese" ? pick(mini) : R() < 0.6 ? "#e0605a" : pick(mini)}"/>`;
+        else if (r < 0.75) s += `<use xlink:href="#mini" x="${x}" y="${y}" width="${8 + R() * 4}" height="${8 + R() * 4}" color="${k === "wiese" ? pickR(mini) : R() < 0.6 ? mini[0] : pickR(mini)}"/>`;
         else if (r < 0.88) s += `<use xlink:href="#clover" x="${x}" y="${y}" width="12" height="12"/>`;
-        else s += `<use xlink:href="#leafbit" x="${x}" y="${y}" width="10" height="7" color="${pick(["#7c955a", "#93ab6b", "#c9a280"])}"/>`; }
+        else s += `<use xlink:href="#leafbit" x="${x}" y="${y}" width="10" height="7" color="${pickR(["#7c955a", "#93ab6b", "#c9a280"].map(toneHex))}"/>`; }
     });
-    DRIFTS.forEach(([cx, cy, rx, ry, c]) => { const col = { rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c]; for (let i = 0; i < 60; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 1.3; s += `<use xlink:href="#mini" x="${cx + Math.cos(a) * rx * r}" y="${cy + Math.sin(a) * ry * r}" width="${8 + R() * 5}" height="${8 + R() * 5}" color="${R() < 0.8 ? col : pick(mini)}"/>`; } });
+    DRIFTS.forEach(([cx, cy, rx, ry, c]) => { const col = toneHex({ rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c]); for (let i = 0; i < 60; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 1.3; s += `<use xlink:href="#mini" x="${cx + Math.cos(a) * rx * r}" y="${cy + Math.sin(a) * ry * r}" width="${8 + R() * 5}" height="${8 + R() * 5}" color="${R() < 0.8 ? col : pickR(mini)}"/>`; } });
     Object.values(ISL).forEach((o, k) => { for (let i = 0; i < Math.max(2, Math.round(o.rx / 120)); i++) { const p = o.poly[(i * 23 + k * 7) % o.poly.length], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy); A += `<ellipse class="ripple" cx="${p[0] + dx / d * 46}" cy="${p[1] + dy / d * 30}" rx="20" ry="7" fill="none" stroke="#fff" stroke-width="2" style="animation-delay:${(i * 1.3 + k) % 4}s"/>`; } });
     A += `<g class="fishshadow"><ellipse cx="${BR.steg.b[0] + 60}" cy="${BR.steg.b[1] + 40}" rx="16" ry="6" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-7s;animation-duration:22s"><ellipse cx="1600" cy="900" rx="12" ry="5" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-3s;animation-duration:26s"><ellipse cx="1600" cy="1900" rx="14" ry="5" fill="#55647c" opacity=".3"/></g>`;
     return { img: s + `</svg>`, anim: A };

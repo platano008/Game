@@ -38,7 +38,13 @@
     let s = shadowD(b, 1.05);
     // Wände
     s += poly([b.L, b.F, b.FT, b.LT], "#f6efe2") + poly([b.F, b.R, b.RT, b.FT], "#e7dccb") + poly([b.FT, b.RT, re], "#e7dccb");
-    s += line(fl(b, 0, 0.32), fl(b, 1, 0.32), "#e3d6c2", 2) + line(fr(b, 0, 0.32), fr(b, 1, 0.32), "#d4c6b0", 2);
+    // Wände wie in der Stube: oben helle Streifen, unten Holzvertäfelung
+    for (let k = 1; k < 22; k++) s += line(fl(b, k / 22, 0.3), fl(b, k / 22, 1), "#e8dcc4", 1.4);
+    for (let k = 1; k < 16; k++) s += line(fr(b, k / 16, 0.3), fr(b, k / 16, 1), "#d8c9b0", 1.4);
+    s += winL(b, 0, 1, 0, 0.3, "#c9a27e") + winR(b, 0, 1, 0, 0.3, "#b38c69");
+    for (let k = 1; k < 12; k++) s += line(fl(b, k / 12, 0.02), fl(b, k / 12, 0.28), "#ad8663", 1.3);
+    for (let k = 1; k < 9; k++) s += line(fr(b, k / 9, 0.02), fr(b, k / 9, 0.28), "#987253", 1.3);
+    s += line(fl(b, 0, 0.3), fl(b, 1, 0.3), "#8f6c4d", 3) + line(fr(b, 0, 0.3), fr(b, 1, 0.3), "#7d5d43", 3);
     // Fenster links (Glas leuchtet nachts), Blumenkästen
     [[0.12, 0.34], [0.64, 0.86]].forEach(([u0, u1]) => {
       s += winL(b, u0 - 0.02, u1 + 0.02, 0.36, 0.84, "#55647c") + winL(b, u0, u1, 0.4, 0.8, "#fbe3a6", "win") + line(fl(b, (u0 + u1) / 2, 0.4), fl(b, (u0 + u1) / 2, 0.8)) + line(fl(b, u0, 0.6), fl(b, u1, 0.6));
@@ -133,23 +139,23 @@
   I.rock = (v) => {
     const la = v === 2 ? 26 : 46, lb = v === 2 ? 22 : 34, h = v === 2 ? 70 : 26, f = frame("rock" + v, la, lb, h + 10, 6), b = box(f.o, la, lb, h);
     const j = (p, dx, dy) => [p[0] + dx, p[1] + dy];
-    let s = shadowD(b) + poly([b.L, b.F, j(b.FT, 0, 3), j(b.LT, 2, 6)], "#8fb3be") + poly([b.F, b.R, j(b.RT, -2, 5), j(b.FT, 0, 3)], "#7aa0ac") + poly([j(b.oT, 0, 4), j(b.RT, -2, 5), j(b.FT, 0, 3), j(b.LT, 2, 6)], "#a9cbd4");
+    let s = shadowD(b) + poly([b.L, b.F, j(b.FT, 0, 3), j(b.LT, 2, 6)], "#c7baa5") + poly([b.F, b.R, j(b.RT, -2, 5), j(b.FT, 0, 3)], "#b0a28d") + poly([j(b.oT, 0, 4), j(b.RT, -2, 5), j(b.FT, 0, 3), j(b.LT, 2, 6)], "#ddd3c1");
     s += line(fl(b, 0.4, 0.2), fl(b, 0.5, 0.6), LN, 1.6) + line(fr(b, 0.6, 0.1), fr(b, 0.5, 0.5), LN, 1.6);
     if (v === 1) { const p = ad(b.oT, mu(UA, la * 0.3)); s += `<path d="M${p[0] - 8} ${p[1] + 8} q8 -8 18 -2" fill="#93ab6b" ${S1}/>`; }
     return svg(f, s);
   };
-  I.slab = (k) => { const f = frame("slab" + k, 34, 28, 8, 4), b = box(f.o, 34, 28, 6); return svg(f, drawBox(b, k ? "#b7d3da" : "#a9cbd4", "#8fb3be", "#7aa0ac")); };
+  I.slab = (k) => { const f = frame("slab" + k, 34, 28, 8, 4), b = box(f.o, 34, 28, 6); return svg(f, drawBox(b, k ? "#e6dccb" : "#ddd3c1", "#c7baa5", "#b0a28d")); };
   I.dolmen = () => {
     const f = frame("dolmen", 150, 50, 128, 12), o = f.o;
     const u1 = box(ad(o, mu(UA, 8)), 30, 34, 92), u2 = box(ad(o, mu(UA, 108)), 30, 34, 92), cap = box(up(ad(o, mu(UB, -4)), 92), 152, 44, 22);
-    let s = shadowD(box(o, 150, 50, 0)) + drawBox(u1, "#a9cbd4", "#8fb3be", "#7aa0ac") + drawBox(u2, "#a9cbd4", "#8fb3be", "#7aa0ac") + drawBox(cap, "#a9cbd4", "#8fb3be", "#7aa0ac");
+    let s = shadowD(box(o, 150, 50, 0)) + drawBox(u1, "#ddd3c1", "#c7baa5", "#b0a28d") + drawBox(u2, "#ddd3c1", "#c7baa5", "#b0a28d") + drawBox(cap, "#ddd3c1", "#c7baa5", "#b0a28d");
     const m = ad(cap.oT, mu(UA, 50)); s += `<path d="M${m[0] - 14} ${m[1] + 10} q12 -12 26 -4 q8 -6 16 2" fill="#93ab6b" ${S1}/>`;
     const g = ad(ad(o, mu(UA, 76)), mu(UB, 22)); s += `<circle class="glint" cx="${g[0]}" cy="${g[1] - 14}" r="7" fill="#f5d77d" ${S1}/>`;
     return svg(f, s);
   };
   I.ruinwall = () => {
     const f = frame("ruinwall", 150, 26, 74, 8); let s = shadowD(box(f.o, 150, 26, 0));
-    [[0, 30, 58], [30, 30, 40], [60, 30, 66], [90, 30, 30], [120, 30, 48]].forEach(([a, l, h]) => { s += drawBox(box(ad(f.o, mu(UA, a)), l, 26, h), "#a9cbd4", "#8fb3be", "#7aa0ac"); });
+    [[0, 30, 58], [30, 30, 40], [60, 30, 66], [90, 30, 30], [120, 30, 48]].forEach(([a, l, h]) => { s += drawBox(box(ad(f.o, mu(UA, a)), l, 26, h), "#ddd3c1", "#c7baa5", "#b0a28d"); });
     const m = up(ad(f.o, mu(UA, 62)), 66); s += `<path d="M${m[0]} ${m[1] + 6} q10 -10 22 -2" fill="#93ab6b" ${S1}/>`;
     return svg(f, s);
   };
