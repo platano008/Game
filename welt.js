@@ -23,7 +23,7 @@
   document.documentElement.style.setProperty("--night", 0);
 
   // ---------- Spielstand ----------
-  const fresh = () => ({ x: 1190, y: 1110, inv: {}, seen: {}, seeds: ["radieschen", "tulpe"], beds: Array.from({ length: 6 }, () => ({ t: null, g: 0, w: 0 })), q: 0, qBase: {}, cnt: {}, flags: {}, tod: 0.1, picked: {}, rainIn: 320, mail: 1 });
+  const fresh = () => ({ x: 1220, y: 1160, inv: {}, seen: {}, seeds: ["radieschen", "tulpe"], beds: Array.from({ length: 6 }, () => ({ t: null, g: 0, w: 0 })), q: 0, qBase: {}, cnt: {}, flags: {}, tod: 0.1, picked: {}, rainIn: 320, mail: 1 });
   let G = (() => { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.beds) return Object.assign(fresh(), s); } catch (e) {} return fresh(); })();
   const save = () => { G.x = P.x; G.y = P.y; try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
 
@@ -38,18 +38,37 @@
   const head = (t, sub) => `<div class="sheet-head"><h2>${t}</h2><div class="sub">${sub}</div><button class="g-btn x">✕</button></div>`;
 
   // ---------- Wasser & Begehbarkeit ----------
-  const streamX = (y) => 1915 + 25 * Math.sin(y / 170);
-  const POND = { x: 2330, y: 1250, rx: 280, ry: 175 };
+  // Catmull-Rom: weiche Linie durch Punkte (für Bach und Wege)
+  function curve(pts, step) {
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / (step || 12)));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1].map((j) => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3)));
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  const STREAM = curve([[2000, 60], [1985, 300], [1950, 520], [1920, 760], [1936, 980], [1925, 1200], [1918, 1450], [1935, 1660], [1952, 1900], [1938, 2220]], 10);
+  const streamX = (y) => { for (let i = 1; i < STREAM.length; i++) if (STREAM[i][1] >= y) { const a = STREAM[i - 1], b = STREAM[i], t = (y - a[1]) / (b[1] - a[1] || 1); return a[0] + (b[0] - a[0]) * t; } return STREAM[STREAM.length - 1][0]; };
+  const CHANNEL = curve([[1935, 1560], [2010, 1500], [2080, 1440], [2140, 1395]], 8);
+  const POND = { x: 2360, y: 1300, rx: 270, ry: 170 };
   const inPond = (x, y) => ((x - POND.x) / POND.rx) ** 2 + ((y - POND.y) / POND.ry) ** 2 < 1;
-  const inStream = (x, y) => Math.abs(x - streamX(y)) < 44;
-  const DOCK = { x0: 2035, x1: 2168, y0: 1238, y1: 1264 };
-  const BRIDGE = { x0: 1850, x1: 1985, y0: 1238, y1: 1294 };
+  const inStream = (x, y) => Math.abs(x - streamX(y)) < 42 || CHANNEL.some((p) => Math.hypot(p[0] - x, p[1] - y) < 28);
+  const DOCK = { x0: 2095, x1: 2232, y0: 1318, y1: 1344 };
+  const DOCKW = { x0: 2040, x1: 2232, y0: 1316, y1: 1346 };
+  const BRIDGE = { x0: 1858, x1: 1980, y0: 1430, y1: 1476 };
   const inR = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
   const BARRIERS = [
-    { id: "fenceN1", x0: 960, x1: 1300, y0: 812, y1: 840 }, { id: "fenceN2", x0: 1382, x1: 1885, y0: 812, y1: 840 },
-    { id: "hedgeW1", x0: 895, x1: 978, y0: 380, y1: 1222 }, { id: "hedgeW2", x0: 895, x1: 978, y0: 1324, y1: 2120 },
-    { id: "bramble", x0: 880, x1: 990, y0: 1218, y1: 1330, flag: "forest" },
-    { id: "hedgeS", x0: 960, x1: 1885, y0: 1842, y1: 1880 }
+    { x0: 960, x1: 1372, y0: 850, y1: 886 }, { x0: 1428, x1: 1890, y0: 850, y1: 886 }, // Steinmauer mit Tritt
+    { x0: 1040, x1: 1298, y0: 1314, y1: 1346 }, { x0: 1374, x1: 1852, y0: 1314, y1: 1346 }, // Hofzaun Süd mit Tor
+    { x0: 1026, x1: 1054, y0: 880, y1: 1346 }, { x0: 1826, x1: 1854, y0: 880, y1: 1346 }, // Hofzaun West/Ost
+    { x0: 895, x1: 992, y0: 120, y1: 1418 }, { x0: 895, x1: 992, y0: 1528, y1: 2140 }, // Waldrand
+    { x0: 880, x1: 1000, y0: 1410, y1: 1536, flag: "forest" }, // Dornen
+    { x0: 960, x1: 1915, y0: 1866, y1: 1904 } // Hecke vor der Obstwiese
   ];
 
   // ---------- Sprites ----------
@@ -66,67 +85,104 @@
     el.innerHTML = o.html();
     if (anim) { el.classList.remove(anim); void el.offsetWidth; el.classList.add(anim); setTimeout(() => el.classList.remove(anim), 800); }
   }
+  const S0 = (kind, x, y, w, html, foot, extra) => add(Object.assign({ kind, x, y, w, html, foot }, extra || {}));
 
-  // ---------- Welt aufbauen ----------
-  const trees = [], deco = [];
-  const freeSpot = (x, y, r) => !E.some((o) => o.foot && Math.abs(o.x - x) < (o.foot[0] / 2 + r) && Math.abs(o.y - y) < (o.foot[1] + r));
-  function tree(x, y, kind, v, tapable) {
-    const o = add({ kind: "tree", x, y, w: kind === "pine" ? 92 : kind === "bush" ? 96 : 128 * (v === 9 ? 1.2 : 1), foot: kind === "bush" ? [70, 22] : [38, 18], html: () => (kind === "pine" ? WS.pine() : kind === "bush" ? WS.bush(false) : WS.tree(v)), tap: tapable ? () => shakeTree(o) : null });
-    trees.push(o); return o;
+  // ---------- Welt nach Plan ----------
+  const trees = [];
+  const near = (x, y, pts, d) => pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < d);
+  function tree(x, y, kind, v, size) {
+    const base = kind === "pine" ? 92 : kind === "birch" ? 76 : kind === "willow" ? 230 : 128;
+    const o = add({ kind: "tree", x, y, w: base * (size || 1), foot: kind === "willow" ? [44, 20] : [36, 16], html: () => (kind === "pine" ? WS.pine() : kind === "birch" ? WS.birch() : kind === "willow" ? WS.willow() : WS.tree(v)) });
+    o.tap = () => shakeTree(o); trees.push(o); return o;
   }
-  // Waldrand rundherum
-  for (let x = 40; x < W; x += 92) { tree(x + R() * 30, 70 + R() * 40, R() < 0.4 ? "pine" : "tree", Math.floor(R() * 2)); tree(x + R() * 30, H - 10 - R() * 20, R() < 0.4 ? "pine" : "tree", Math.floor(R() * 2)); }
-  for (let y = 160; y < H - 60; y += 96) { tree(40 + R() * 30, y + R() * 30, R() < 0.5 ? "pine" : "tree", 1); tree(W - 40 - R() * 30, y + R() * 30, R() < 0.5 ? "pine" : "tree", 1); }
-  // Wald (Westen)
-  const CLEAR = { x: 560, y: 1250, r: 190 };
-  for (let gx = 150; gx < 880; gx += 105) for (let gy = 260; gy < 2060; gy += 115) {
-    const x = gx + R() * 60 - 30, y = gy + R() * 60 - 30;
-    if (Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.2) < CLEAR.r + 40) continue;
-    if (Math.abs(y - 1255) < 75 && x > 600) continue;
-    if (R() < 0.18) continue;
-    tree(x, y, R() < 0.35 ? "pine" : "tree", R() < 0.15 ? 3 : Math.floor(R() * 2), true);
-  }
-  // Wiese (Norden), Teich-Gebiet (Osten), Garten
-  [[1010, 260, 2], [1780, 330, 0], [1620, 620, 2], [1100, 640, 1], [1860, 700, 1]].forEach(([x, y, v]) => tree(x, y, "tree", v, true));
-  [[2080, 520, 0], [2620, 420, 1], [2680, 900, 0], [2600, 1680, 1], [2140, 1820, 2], [2420, 1950, 0], [2060, 900, 2], [2690, 1320, 1]].forEach(([x, y, v]) => tree(x, y, v === 1 && x > 2600 ? "pine" : "tree", v, true));
-  [[1040, 1520, 2], [1800, 1660, 0], [1030, 990, 1]].forEach(([x, y, v]) => tree(x, y, "tree", v, true));
-  // Süden (noch zu): Obstbäume als Ausblick
-  [[1100, 2010], [1300, 1990], [1520, 2020], [1720, 1995]].forEach(([x, y]) => tree(x, y, "tree", 3));
-  // Büsche, Steine
-  [[1120, 1700], [1660, 1760], [1900, 980], [2200, 700], [2500, 1580], [1500, 520], [1250, 380]].forEach(([x, y]) => add({ kind: "bush", x, y, w: 92, foot: [64, 20], html: () => WS.bush(false) }));
-  [[1290, 1480, 1], [1720, 1480, 0], [2230, 1500, 1], [2520, 1060, 0], [1150, 520, 1], [700, 1400, 0], [420, 1120, 1], [1800, 450, 0]].forEach(([x, y, v]) => add({ kind: "rock", x, y, w: 56, foot: [44, 14], html: () => WS.rock(v) }));
-  // Hecken & Zäune
-  for (let y = 400; y < 2110; y += 52) if (y < 1210 || y > 1335) add({ kind: "hedge", x: 935 + (Math.floor(y / 52) % 2) * 10, y, w: 96, html: () => WS.hedge() });
-  for (let x = 1010; x < 1880; x += 98) if (x < 1290 || x > 1390) add({ kind: "fence", x, y: 838, w: 100, html: () => WS.fence() });
-  add({ kind: "gate", x: 1340, y: 840, w: 112, html: () => WS.gate(true) });
-  for (let x = 1000; x < 1880; x += 66) if (Math.abs(x - 1400) > 60) add({ kind: "hedge", x, y: 1880 + (Math.floor(x / 66) % 2) * 8, w: 96, html: () => WS.hedge() });
-  add({ kind: "gate", x: 1400, y: 1878, w: 112, html: () => WS.gate(false), tap: () => goThen(1400, 1810, () => say("Hier geht es bald weiter … 🌱", 2600)) });
-  add({ kind: "sign", x: 1490, y: 1838, w: 74, html: () => WS.sign("BALD MEHR"), foot: [10, 8] });
-  const bramble = add({ kind: "bramble", x: 940, y: 1320, w: 150, html: () => WS.bramble(), tap: () => goThen(1010, 1275, () => say("Zu viele Dornen … ich brauche eine Gartenschere.", 3000)) });
-  if (G.flags.forest) bramble.hidden = true;
-  add({ kind: "sign", x: 1015, y: 1215, w: 70, html: () => WS.sign("← WALD"), foot: [10, 8] });
-  add({ kind: "sign", x: 1800, y: 1225, w: 70, html: () => WS.sign("TEICH →"), foot: [10, 8] });
-  add({ kind: "sign", x: 1420, y: 800, w: 70, html: () => WS.sign("WIESE ↑"), foot: [10, 8] });
+  const blossom = () => (R() < 0.5 ? 0 : R() < 0.5 ? 1 : 2);
 
-  // Häuschen, Briefkasten, Bank
-  const house = add({ kind: "house", x: 1180, y: 1012, w: 280, foot: [244, 78], html: () => WS.house({ vase: G.flags.vase, lights: G.flags.lights }), tap: () => goThen(1180, 1056, houseTap) });
-  const mailbox = add({ kind: "mail", x: 1290, y: 1215, w: 40, foot: [16, 10], html: () => WS.mailbox(G.mail), tap: () => goThen(1262, 1238, () => { face(1290); anim("think"); setTimeout(() => { G.mail = 0; draw(mailbox); questSheet(); anim("idle"); }, 700); }) });
-  add({ kind: "bench", x: 1600, y: 1330, w: 100, foot: [88, 16], html: () => WS.bench(), tap: () => goThen(1600, 1352, () => { anim("sleep"); hold(6000, () => anim("yawn")); }) });
-
+  // 1 · Hof
+  const house = S0("house", 1190, 1082, 300, () => WS.house({ vase: G.flags.vase, lights: G.flags.lights, roses: true }), [262, 84], { tap: () => goThen(1190, 1118, houseTap) });
+  S0("woodpile", 1072, 1098, 84, () => WS.woodpile(), [78, 18], { tap: () => goThen(1072, 1130, () => { face(1072); say("Schön ordentlich gestapelt 🪵", 1800); hold(1800); }) });
+  S0("barrel", 1452, 1108, 46, () => WS.barrel(), [40, 14]);
+  S0("shed", 1772, 968, 124, () => WS.shed(), [106, 34], { tap: () => goThen(1772, 1005, () => { anim("walkup"); say("Hier wohnen Rechen und Gießkanne.", 2000); hold(2000); }) });
+  S0("clothes", 1596, 962, 210, () => WS.clothes(), null);
+  const shade = tree(1095, 1232, "tree", 2, 1.3);
+  S0("bench", 1172, 1288, 100, () => WS.bench(), [88, 14], { tap: () => goThen(1172, 1300, () => { anim("sleep"); hold(6000, () => anim("yawn")); }) });
+  [1100, 1214, 1432, 1546, 1660, 1772].forEach((x, k) => S0("border", x, 1318, 110, () => WS.border(k), null));
+  [[1095, 900], [1180, 900], [1640, 890]].forEach(([x, y], k) => S0("border", x, y + 14, 90, () => WS.border(k + 3), null));
+  // Zaun rundherum, Tor im Süden
+  for (let x = 1090; x < 1300; x += 98) S0("fence", x, 1340, 100, () => WS.fence(), null);
+  for (let x = 1422; x < 1850; x += 98) S0("fence", Math.min(x, 1802), 1340, 100, () => WS.fence(), null);
+  S0("gate", 1336, 1342, 112, () => WS.gate(true), null);
+  for (let y = 920; y <= 1300; y += 40) { S0("fencev", 1040, y, 22, () => WS.fencev(), null); S0("fencev", 1840, y, 22, () => WS.fencev(), null); }
+  // Steinmauer zur Wiese mit Holztritt
+  for (let x = 1000; x < 1890; x += 104) if (Math.abs(x - 1400) > 60) S0("wall", x, 884, 110, () => WS.wall((x / 104) % 2 > 1), null);
+  S0("stile", 1400, 886, 96, () => WS.stile(), null);
   // Beete
   const beds = [];
-  [[1470, 1060], [1610, 1060], [1750, 1060], [1470, 1185], [1610, 1185], [1750, 1185]].forEach(([x, y], i) => beds.push(add({ kind: "bed", x, y, w: 124, h: 100, foot: [124, 52], cls: "plot", bed: i, html: () => bedHTML(i), tap: () => bedTap(i) })));
-  const strl = add({ kind: "lights", x: 1610, y: 990, w: 400, html: () => WS.strlights(), hidden: !G.flags.lights });
-
-  // Lagerfeuer, Teich, Brücke
-  const fire = add({ kind: "fire", x: 600, y: 1262, w: 92, foot: [70, 20], html: () => WS.campfire(!!G.flags.fire), tap: () => goThen(536, 1266, campTap) });
-  add({ kind: "log", x: 610, y: 1196, w: 74, foot: [64, 14], html: () => WS.logseat() });
-  add({ kind: "log", x: 520, y: 1330, w: 74, foot: [64, 14], html: () => WS.logseat() });
-  const bridge = add({ kind: "bridge", x: 1917, y: 1266, w: 170, flat: true, z: 2, html: () => WS.bridge(!!G.flags.bridge), tap: () => { if (!G.flags.bridge) goThen(1820, 1268, () => say("Die Brücke ist kaputt. Ich brauche Holz.", 2800)); } });
-  add({ kind: "frog", x: 2420, y: 1170, w: 52, flat: true, z: 3, html: () => WS.frog(), tap: () => { if (G.flags.bridge) goThen(2150, 1250, () => { face(2420); say("Quak! 🐸", 1800); anim("wave"); hold(1800); }); } });
-  [[2072, 1180], [2085, 1340], [2560, 1110], [2600, 1360], [2230, 1065], [2440, 1430], [2300, 1440]].forEach(([x, y]) => add({ kind: "reed", x, y, w: 40, html: () => WS.reed() }));
-  const lanterns = [[1330, 1270], [1700, 1270], [1370, 760], [1040, 1300], [2020, 1300], [1390, 1520]].map(([x, y]) => add({ kind: "lantern", x, y, w: 36, foot: [10, 8], html: () => WS.lantern(), hidden: !G.flags.bridge }));
-  const ducks = [0, 1].map((k) => add({ kind: "duck", x: 2330 + (k ? 90 : -60), y: 1250 + (k ? 60 : -30), w: 48, flat: true, z: 4, cls: "duck", html: () => WS.duck(), hidden: !G.flags.ducks }));
+  [[1520, 1140], [1645, 1140], [1770, 1140], [1520, 1258], [1645, 1258], [1770, 1258]].forEach(([x, y], i) => beds.push(add({ kind: "bed", x, y, w: 116, h: 94, foot: [116, 50], cls: "plot", bed: i, html: () => bedHTML(i), tap: () => bedTap(i) })));
+  const strl = S0("lights", 1645, 1078, 400, () => WS.strlights(), null, { hidden: !G.flags.lights });
+  // 2 · Wegkreuz
+  const mailbox = S0("mail", 1406, 1376, 40, () => WS.mailbox(G.mail), [16, 10], { tap: () => goThen(1384, 1400, () => { face(1406); anim("think"); setTimeout(() => { G.mail = 0; draw(mailbox); questSheet(); anim("idle"); }, 700); }) });
+  S0("signpost", 1252, 1482, 124, () => WS.signpost(), [14, 8], { tap: () => goThen(1252, 1510, () => { anim("look"); say("Wiese ↑  Teich →  Wald ←  Obst ↓", 2600); hold(2600); }) });
+  tree(1110, 1660, "tree", 2, 1.1); tree(1660, 1705, "tree", 0); tree(1830, 1580, "tree", 1, 0.9); tree(1010, 1820, "tree", 1);
+  S0("rock", 1500, 1640, 58, () => WS.rock(1), [46, 14]); S0("bush", 1210, 1790, 92, () => WS.bush(false), [64, 20]); S0("bush", 1590, 1810, 92, () => WS.bush(false), [64, 20]);
+  // 3 · Blumenwiese
+  [[1048, 252], [1110, 264], [1172, 250]].forEach(([x, y]) => S0("hive", x, y, 50, () => WS.hive(), [42, 14], { tap: () => goThen(x, y + 40, () => { anim("look"); say("Summ summ 🐝", 1800); hold(1800); }) }));
+  const oldTree = tree(1560, 410, "tree", 1, 1.75);
+  const picnic = S0("picnic", 1672, 480, 130, () => WS.picnic(), null, { flat: true, z: 3, tap: () => goThen(1646, 520, () => { face(1700); anim("love"); say("Picknick mit Aussicht 🧺", 2200); hold(2800, () => { anim("yawn"); hold(2400); }); }) });
+  tree(1840, 560, "tree", 0); tree(1010, 640, "tree", 2, 0.95); tree(1860, 240, "tree", 1, 0.9);
+  S0("bush", 1260, 330, 92, () => WS.bush(false), [64, 20]); S0("bush", 1730, 800, 92, () => WS.bush(false), [64, 20]);
+  S0("rock", 1480, 730, 58, () => WS.rock(0), [46, 14]); S0("rock", 1100, 770, 58, () => WS.rock(1), [46, 14]);
+  // 4 · Wald: Waldrand, Lichtung, Bäume in Gruppen
+  const CLEAR = { x: 540, y: 1352, r: 215 };
+  const TRAIL = curve([[1330, 1500], [1150, 1525], [990, 1472], [830, 1420], [680, 1385], [590, 1360]], 20);
+  for (let y = 150; y < 2130; y += 46) {
+    if (y > 1405 && y < 1540) continue;
+    const x = 944 + Math.sin(y / 140) * 18 + (R() - 0.5) * 16, r = R();
+    if (r < 0.55) S0("hedge", x, y, 96 + R() * 20, () => WS.hedge(), null);
+    else if (r < 0.8) tree(x - 10, y, R() < 0.5 ? "pine" : "tree", 1, 0.9);
+    else S0("fern", x + 10, y, 54, () => WS.fern(), null);
+  }
+  const bramble = S0("bramble", 948, 1520, 150, () => WS.bramble(), null, { tap: () => goThen(1030, 1490, () => say("Zu viele Dornen … ich brauche eine Gartenschere.", 3000)) });
+  if (G.flags.forest) bramble.hidden = true;
+  const fire = S0("fire", 562, 1362, 92, () => WS.campfire(!!G.flags.fire), [70, 20], { tap: () => goThen(498, 1366, campTap) });
+  S0("log", 564, 1290, 74, () => WS.logseat(), [64, 14]); S0("log", 640, 1418, 74, () => WS.logseat(), [64, 14]);
+  S0("tent", 410, 1280, 130, () => WS.tent(), [112, 28], { tap: () => goThen(410, 1318, () => { anim("walkup"); say("Mein kleines Zelt ⛺", 1800); hold(1800); }) });
+  S0("fairy", 300, 980, 120, () => WS.fairy(), null, { flat: true, z: 2, tap: () => goThen(300, 1030, () => { anim("dance"); say("Ein Feenring! ✨", 2000); hold(3000); }) });
+  S0("log2", 650, 830, 150, () => WS.log(), [134, 22]);
+  [[250, 1200], [700, 1660], [420, 640], [180, 1720]].forEach(([x, y]) => S0("stump", x, y, 56, () => WS.stump(), [44, 14]));
+  const keep = [[CLEAR.x, CLEAR.y], [300, 980], [650, 830]];
+  const forestTrees = [];
+  for (let n = 0; n < 900 && forestTrees.length < 70; n++) {
+    const x = 130 + R() * 740, y = 180 + R() * 1930;
+    if (R() > 0.45 + (900 - x) / 1300) continue;
+    if (Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.15) < CLEAR.r + 50 || near(x, y, TRAIL, 85) || near(x, y, keep.slice(1), 110)) continue;
+    if (forestTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 98)) continue;
+    forestTrees.push([x, y]);
+    tree(x, y, R() < 0.38 ? "pine" : "tree", R() < 0.1 ? 3 : R() < 0.7 ? 1 : 0, 0.9 + R() * 0.35);
+  }
+  for (let i = 0; i < 46; i++) { const x = 130 + R() * 760, y = 200 + R() * 1900; if (near(x, y, TRAIL, 50) || near(x, y, forestTrees, 40)) continue; S0("fern", x, y, 44 + R() * 18, () => WS.fern(), null); }
+  [[700, 1500, 1], [380, 1120, 0], [160, 400, 1], [800, 1900, 0]].forEach(([x, y, v]) => S0("rock", x, y, 58, () => WS.rock(v), [46, 14]));
+  // 5 · Bach mit Quelle und Brücke
+  S0("spring", 2000, 150, 160, () => WS.spring(), null);
+  const bridge = add({ kind: "bridge", x: 1918, y: 1453, w: 170, flat: true, z: 2, html: () => WS.bridge(!!G.flags.bridge), tap: () => { if (!G.flags.bridge) goThen(1820, 1460, () => say("Die Brücke ist kaputt. Ich brauche Holz.", 2800)); } });
+  // 6 · Teich
+  tree(2600, 1105, "willow"); [[2200, 650], [2300, 730], [2140, 800], [2430, 610], [2530, 700], [2360, 520]].forEach(([x, y]) => tree(x, y, "birch", 0, 0.9 + R() * 0.25));
+  [[2120, 1232], [2180, 1460], [2560, 1440], [2650, 1330], [2420, 1140], [2300, 1484], [2470, 1470]].forEach(([x, y]) => S0("reed", x, y, 40, () => WS.reed(), null));
+  S0("frog", 2470, 1250, 52, () => WS.frog(), null, { flat: true, z: 3, tap: () => goThen(DOCK.x1 - 14, 1332, () => { face(2470); say("Quak! 🐸", 1800); anim("wave"); hold(1800); }) });
+  S0("boat", 2262, 1374, 120, () => WS.boat(), null, { flat: true, z: 3 });
+  S0("bench", 2420, 1556, 100, () => WS.bench(), [88, 14], { tap: () => goThen(2420, 1574, () => { anim("walkup"); say("Was für ein Ausblick …", 2200); hold(2600, () => { anim("sleep"); hold(5000); }); }) });
+  [[2560, 1580, 0], [2200, 1660, 1], [2660, 900, 1]].forEach(([x, y, v]) => S0("rock", x, y, 58, () => WS.rock(v), [46, 14]));
+  [[2080, 940, 2], [2650, 1700, 0], [2150, 1860, 1], [2440, 1960, 2], [2700, 1500, 1]].forEach(([x, y, v]) => tree(x, y, v === 1 ? "pine" : "tree", v));
+  const lanterns = [[1282, 1364], [1396, 1528], [1836, 1414], [2004, 1498], [1452, 892], [1016, 1402], [2100, 1300]].map(([x, y]) => S0("lantern", x, y, 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge }));
+  const ducks = [0, 1].map((k) => add({ kind: "duck", x: 2360 + (k ? 90 : -60), y: 1300 + (k ? 50 : -40), w: 48, flat: true, z: 4, cls: "duck", html: () => WS.duck(), hidden: !G.flags.ducks }));
+  // 7 · Obstwiese (noch zu)
+  for (let x = 1000; x < 1900; x += 62) if (Math.abs(x - 1350) > 64) S0("hedge", x, 1898 + (Math.floor(x / 62) % 2) * 6, 96, () => WS.hedge(), null);
+  S0("gate", 1350, 1900, 112, () => WS.gate(false), null, { tap: () => goThen(1350, 1836, () => say("Hier geht es bald weiter … 🍎", 2600)) });
+  S0("sign", 1446, 1852, 74, () => WS.sign("OBST · BALD"), [10, 8]);
+  for (let row = 0; row < 2; row++) for (let x = 1060 + row * 70; x < 1840; x += 150) tree(x, 2000 + row * 100, "tree", 3, 0.95).tap = null;
+  // Rand der Welt: Bäume oben und rechts
+  for (let x = 980; x < 2760; x += 86) if (Math.abs(x - 2000) > 110) tree(x + R() * 30, 64 + R() * 50, R() < 0.35 ? "pine" : "tree", 1, 0.95);
+  for (let y = 180; y < 2160; y += 92) tree(2742 + R() * 30, y, R() < 0.5 ? "pine" : "tree", 1);
+  for (let x = 1990; x < 2720; x += 96) tree(x + R() * 30, 2150 + R() * 30, R() < 0.4 ? "pine" : "tree", R() < 0.5 ? 1 : 0);
 
   // Sammelsachen (wachsen nach)
   const COLLECT = [];
@@ -138,57 +194,89 @@
     if (kind !== "berry" && G.picked[id]) o.hidden = true;
     COLLECT.push(o); return o;
   }
-  const cols = ["rosa", "weiss", "blau", "gelb"];
-  for (let i = 0; i < 18; i++) { let x, y, n = 0; do { x = 1000 + R() * 860; y = 200 + R() * 580; n++; } while ((!freeSpot(x, y, 30) || Math.abs(x - 1345) < 40) && n < 40); collectible("wild", x, y, { color: cols[i % 4] }); }
-  [[2140, 1520, "gelb"], [2480, 1600, "rosa"], [2560, 800, "blau"], [2240, 860, "weiss"], [1100, 1420, "rosa"], [1760, 1560, "gelb"]].forEach(([x, y, c]) => collectible("wild", x, y, { color: c }));
-  function forestSpots(kind, n) { for (let i = 0; i < n; i++) { let x, y, k = 0; do { x = 170 + R() * 690; y = 330 + R() * 1700; k++; } while ((!freeSpot(x, y, 26) || Math.hypot(x - CLEAR.x, y - CLEAR.y) < 120) && k < 60); collectible(kind, x, y); } }
-  forestSpots("mush", 9); forestSpots("stick", 11); forestSpots("berry", 6);
+  const DRIFTS = [[1180, 480, 140, 80, "rosa"], [1720, 680, 120, 70, "gelb"], [1260, 740, 120, 60, "blau"], [1770, 300, 100, 60, "weiss"]];
+  DRIFTS.forEach(([cx, cy, rx, ry, c]) => { for (let i = 0; i < 5; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 0.9; collectible("wild", cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, { color: c }); } });
+  [[2250, 1580, "gelb"], [2500, 1660, "rosa"], [2620, 820, "blau"], [2300, 880, "weiss"], [2180, 1010, "rosa"], [1110, 1560, "rosa"], [1760, 1650, "gelb"]].forEach(([x, y, c]) => collectible("wild", x, y, { color: c }));
+  const nearTree = () => { const t = pick(forestTrees); return [t[0] + (R() < 0.5 ? -1 : 1) * (40 + R() * 30), t[1] + 10 + R() * 30]; };
+  for (let i = 0; i < 12; i++) { const [x, y] = nearTree(); collectible("stick", x, y); }
+  for (let i = 0; i < 10; i++) { const [x, y] = nearTree(); collectible("mush", x, y); }
+  [[760, 1330], [860, 1500], [470, 1560], [330, 1180], [690, 1180], [600, 1580], [250, 1450]].forEach(([x, y]) => collectible("berry", x, y));
 
   // ---------- Boden (ein großes SVG) ----------
-  function smooth(pts) {
-    let d = `M${pts[0][0]} ${pts[0][1]}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-      d += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
-    }
-    return d;
-  }
-  const PATHS = [
-    [[1180, 1030], [1215, 1140], [1300, 1265], [1360, 1300]],
-    [[1360, 1300], [1352, 1120], [1342, 940], [1338, 820], [1330, 640], [1390, 450], [1470, 300]],
-    [[1360, 1300], [1560, 1318], [1760, 1296], [1917, 1266], [2045, 1252]],
-    [[1360, 1300], [1150, 1330], [960, 1275], [760, 1262], [640, 1262]],
-    [[1360, 1300], [1385, 1560], [1400, 1860]]
+  const ptsToD = (pts) => "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+  const PATH_GRAVEL = [
+    curve([[1336, 1330], [1333, 1420], [1330, 1500]]),
+    curve([[1400, 880], [1396, 990], [1380, 1150], [1345, 1260], [1336, 1340]]),
+    curve([[1330, 1500], [1560, 1530], [1770, 1475], [1918, 1452], [2010, 1420], [2070, 1360], [2100, 1332]]),
+    curve([[1330, 1500], [1342, 1700], [1350, 1880]]),
+    curve([[1330, 1500], [1150, 1525], [990, 1472]])
   ];
+  const PATH_EARTH = [curve([[990, 1472], [830, 1420], [680, 1385], [590, 1360]])];
+  const PATH_TRAMPLE = [curve([[1400, 860], [1428, 720], [1500, 560], [1560, 470], [1630, 492]])];
   function groundSVG() {
-    let s = `<svg class="ground" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="#c2caa2"/>`;
-    s += `<ellipse cx="520" cy="1200" rx="520" ry="980" fill="#b3bd93"/><ellipse cx="1420" cy="460" rx="560" ry="380" fill="#cdd3ae"/><ellipse cx="1420" cy="1330" rx="560" ry="500" fill="#c8cfa9"/>`;
-    for (let i = 0; i < 26; i++) s += `<ellipse cx="${R() * W}" cy="${R() * H}" rx="${80 + R() * 160}" ry="${40 + R() * 80}" fill="${R() < 0.5 ? "#cdd3ae" : "#b8c298"}" opacity=".55"/>`;
-    s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.8}" fill="#cbbfa2" opacity=".6"/>`;
-    // Bach
-    let L = "", Rr = "";
-    for (let y = 0; y <= H; y += 40) { L += `${y ? "L" : "M"}${streamX(y) - 42} ${y} `; Rr = `L${streamX(y) + 42} ${y} ` + Rr; }
-    s += `<path d="${L}${Rr}Z" fill="#9fb8d6" stroke="${LN}" stroke-width="2.4"/>`;
-    for (let k = -1; k <= 1; k++) { let d = ""; for (let y = 0; y <= H; y += 40) d += `${y ? "L" : "M"}${streamX(y) + k * 18} ${y} `; s += `<path class="flow" d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="14 46" stroke-linecap="round" opacity=".55" style="animation-delay:${k * 0.7}s"/>`; }
-    // Teich
-    s += `<ellipse cx="${POND.x}" cy="${POND.y}" rx="${POND.rx + 14}" ry="${POND.ry + 12}" fill="#d6c6b9" stroke="${LN}" stroke-width="2"/><ellipse cx="${POND.x}" cy="${POND.y}" rx="${POND.rx}" ry="${POND.ry}" fill="#9fb8d6" stroke="${LN}" stroke-width="2.4"/><ellipse cx="${POND.x + 20}" cy="${POND.y + 10}" rx="${POND.rx - 40}" ry="${POND.ry - 30}" fill="#8fabcd"/>`;
-    s += `<g class="fishshadow"><ellipse cx="2300" cy="1230" rx="16" ry="6" fill="#55647c" opacity=".35"/><path d="M2316 1230 l10 -6 l0 12z" fill="#55647c" opacity=".35"/></g><g class="fishshadow" style="animation-delay:-7s;animation-duration:22s"><ellipse cx="2420" cy="1300" rx="12" ry="5" fill="#55647c" opacity=".3"/></g>`;
-    [[2250, 1180], [2470, 1290], [2350, 1340], [2520, 1200]].forEach(([x, y], i) => (s += `<ellipse class="ripple" cx="${x}" cy="${y}" rx="18" ry="6" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:${i * 0.9}s"/>`));
-    [[2420, 1172, 24], [2260, 1310, 20], [2500, 1340, 18], [2560, 1240, 22]].forEach(([x, y, r], i) => (s += `<path d="M${x} ${y} m${r} 0 a${r} ${r * 0.5} 0 1 1 -${r * 0.4} -${r * 0.45} L${x} ${y}Z" fill="#a5b585" stroke="${LN}" stroke-width="1.6"/>${i === 2 ? `<g transform="translate(${x} ${y - 4})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5" rx="3.4" ry="5" fill="#f6d3d3" stroke="${LN}" stroke-width="1" transform="rotate(${a})"/>`).join("")}<circle r="2" fill="#f5d77d"/></g>` : ""}`));
-    // Wege
-    PATHS.forEach((p) => { const d = smooth(p); s += `<path d="${d}" fill="none" stroke="#c9b5a6" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#eadfd4" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>`; });
-    PATHS.forEach((p) => { for (let i = 0; i < p.length - 1; i++) for (let t = 0; t < 1; t += 0.12) { const x = p[i][0] + (p[i + 1][0] - p[i][0]) * t + (R() - 0.5) * 36, y = p[i][1] + (p[i + 1][1] - p[i][1]) * t + (R() - 0.5) * 30; s += `<use href="#pebble" x="${x}" y="${y}" width="${8 + R() * 6}" height="${5 + R() * 4}"/>`; } });
-    // Trittsteine zur Haustür, Steg
-    [[1182, 1040], [1196, 1072]].forEach(([x, y]) => (s += `<ellipse cx="${x}" cy="${y}" rx="22" ry="11" fill="#d6c6b9" stroke="${LN}" stroke-width="1.6"/>`));
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${WS.symbols}</defs><rect width="${W}" height="${H}" fill="#c2caa2"/>`, A = "";
+    // Zonen
+    let fe = "M0 0 L960 0"; for (let y = 0; y <= H; y += 40) fe += ` L${960 + Math.sin(y / 140) * 22} ${y}`; s += `<path d="${fe} L0 ${H}Z" fill="#a9b689"/>`;
+    s += `<rect x="960" y="100" width="${1900 - 960}" height="780" rx="60" fill="#cfd5ae"/>`;
+    s += `<rect x="1040" y="880" width="800" height="455" fill="#c9d1a6"/>${Array.from({ length: 10 }, (_, i) => `<rect x="${1040 + i * 80}" y="880" width="40" height="455" fill="#fff" opacity=".05"/>`).join("")}`;
+    s += `<rect x="960" y="1900" width="960" height="300" fill="#b7c394"/>`;
+    for (let i = 0; i < 30; i++) { const x = R() * W, y = R() * H; s += `<ellipse cx="${x}" cy="${y}" rx="${80 + R() * 150}" ry="${40 + R() * 70}" fill="${x < 940 ? "#9fad80" : R() < 0.5 ? "#cdd3ae" : "#b8c298"}" opacity=".5"/>`; }
+    s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.82}" fill="#c9bf9f" opacity=".75"/><ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r * 0.7}" ry="${CLEAR.r * 0.55}" fill="#d4c9aa" opacity=".6"/>`;
+    // Blumenteppiche
+    DRIFTS.forEach(([cx, cy, rx, ry, c]) => (s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.25}" ry="${ry * 1.25}" fill="${{ rosa: "#eeb6b7", gelb: "#f5d77d", blau: "#9fb8d6", weiss: "#fffaf6" }[c]}" opacity=".22"/>`));
+    // Laub im Wald
+    const lc = ["#8a9c6b", "#c9a98f", "#a8817c", "#b9c39c", "#d6b49a"];
+    for (let i = 0; i < 420; i++) { const x = 40 + R() * 900, y = 60 + R() * 2100; if (x > 930) continue; s += `<use href="#leafbit" x="${x}" y="${y}" width="10" height="7" color="${lc[i % 5]}"/>`; }
+    // Bach mit Ufer, Teich mit Sandufer
+    const bankL = STREAM.map((p) => [p[0] - 54, p[1]]), bankR = STREAM.map((p) => [p[0] + 54, p[1]]).reverse();
+    s += `<path d="${ptsToD(bankL.concat(bankR))}Z" fill="#e3d6c3"/><path d="${ptsToD(CHANNEL)}" stroke="#e3d6c3" stroke-width="80" fill="none" stroke-linecap="round"/>`;
+    s += `<ellipse cx="${POND.x}" cy="${POND.y}" rx="${POND.rx + 34}" ry="${POND.ry + 28}" fill="#e3d6c3"/><ellipse cx="${POND.x + 10}" cy="${POND.y + 6}" rx="${POND.rx + 20}" ry="${POND.ry + 16}" fill="#d8c8b2"/>`;
+    const wl = STREAM.map((p) => [p[0] - 42, p[1]]), wr = STREAM.map((p) => [p[0] + 42, p[1]]).reverse();
+    s += `<path d="${ptsToD(CHANNEL)}" stroke="${LN}" stroke-width="58" fill="none" stroke-linecap="round"/><path d="${ptsToD(CHANNEL)}" stroke="#9fb8d6" stroke-width="53" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="${ptsToD(wl.concat(wr))}Z" fill="#9fb8d6" stroke="${LN}" stroke-width="2.4"/>`;
+    s += `<ellipse cx="${POND.x}" cy="${POND.y}" rx="${POND.rx}" ry="${POND.ry}" fill="#9fb8d6" stroke="${LN}" stroke-width="2.4"/><ellipse cx="${POND.x + 22}" cy="${POND.y + 14}" rx="${POND.rx - 46}" ry="${POND.ry - 36}" fill="#8fabcd"/>`;
+    s += `<path d="${ptsToD(CHANNEL.slice(2, -1))}" stroke="#9fb8d6" stroke-width="50" fill="none"/>`;
+    for (let k = -1; k <= 1; k++) A += `<path class="flow" d="${ptsToD(STREAM.map((p) => [p[0] + k * 17, p[1]]))}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="14 46" stroke-linecap="round" opacity=".55" style="animation-delay:${k * 0.7}s"/>`;
+    A += `<path class="flow" d="${ptsToD(CHANNEL)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="12 40" opacity=".5"/>`;
+    [[1928, 640], [1908, 1060], [1950, 1760], [1960, 2000]].forEach(([x, y]) => (s += `<ellipse cx="${x}" cy="${y}" rx="11" ry="7" fill="#bdb0a9" stroke="${LN}" stroke-width="1.4"/><path d="M${x - 16} ${y + 6} q16 6 32 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7"/>`));
+    A += `<g class="fishshadow"><ellipse cx="2330" cy="1280" rx="16" ry="6" fill="#55647c" opacity=".35"/><path d="M2346 1280 l10 -6 l0 12z" fill="#55647c" opacity=".35"/></g><g class="fishshadow" style="animation-delay:-7s;animation-duration:22s"><ellipse cx="2450" cy="1350" rx="12" ry="5" fill="#55647c" opacity=".3"/></g>`;
+    [[2280, 1230], [2500, 1340], [2380, 1390], [2540, 1250]].forEach(([x, y], i) => (A += `<ellipse class="ripple" cx="${x}" cy="${y}" rx="18" ry="6" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:${i * 0.9}s"/>`));
+    [[2470, 1222, 24], [2290, 1360, 20], [2530, 1390, 18], [2590, 1290, 22], [2400, 1200, 16]].forEach(([x, y, r], i) => (s += `<path d="M${x} ${y} m${r} 0 a${r} ${r * 0.5} 0 1 1 -${r * 0.4} -${r * 0.45} L${x} ${y}Z" fill="#a5b585" stroke="${LN}" stroke-width="1.6"/>${i === 2 || i === 4 ? `<g transform="translate(${x} ${y - 4})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5" rx="3.4" ry="5" fill="#f6d3d3" stroke="${LN}" stroke-width="1" transform="rotate(${a})"/>`).join("")}<circle r="2" fill="#f5d77d"/></g>` : ""}`));
+    // Wege: Kies mit Randsteinen, Waldweg aus Erde, Trampelpfad
+    PATH_TRAMPLE.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#dfe0c0" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="${ptsToD(p)}" fill="none" stroke="#e8e2cc" stroke-width="18" stroke-dasharray="26 18" stroke-linecap="round"/>`));
+    PATH_EARTH.forEach((p) => { s += `<path d="${ptsToD(p)}" fill="none" stroke="#a88f78" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/><path d="${ptsToD(p)}" fill="none" stroke="#c4a88e" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>`; for (let i = 6; i < p.length - 4; i += 9) { const [x, y] = p[i]; s += `<path d="M${x - 22} ${y - 18} q12 14 8 34" stroke="#8a6248" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>`; } });
+    PATH_GRAVEL.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#c9b5a6" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>`));
+    PATH_GRAVEL.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#eadfd4" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>`));
+    PATH_GRAVEL.forEach((p) => { for (let i = 0; i < p.length; i += 2) { const [x, y] = p[i], q = p[Math.min(i + 1, p.length - 1)], a = Math.atan2(q[1] - y, q[0] - x) + Math.PI / 2; for (const side of [-1, 1]) s += `<use href="#pebble" x="${x + Math.cos(a) * 29 * side - 6}" y="${y + Math.sin(a) * 29 * side - 3}" width="12" height="7"/>`; if (R() < 0.7) s += `<circle cx="${x + (R() - 0.5) * 34}" cy="${y + (R() - 0.5) * 30}" r="${1.4 + R() * 1.6}" fill="#d6c6b9"/>`; } });
+    [[1190, 1132], [1232, 1168], [1278, 1202], [1318, 1228]].forEach(([x, y]) => (s += `<ellipse cx="${x}" cy="${y}" rx="22" ry="11" fill="#d6c6b9" stroke="${LN}" stroke-width="1.6"/><path d="M${x - 10} ${y - 3} q8 -3 14 0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".6"/>`));
+    // Steg
     s += `<g><rect x="${DOCK.x0}" y="${DOCK.y0 - 4}" width="${DOCK.x1 - DOCK.x0 + 8}" height="${DOCK.y1 - DOCK.y0 + 8}" rx="3" fill="#c9a98f" stroke="${LN}" stroke-width="2"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${DOCK.x0 + 14 + i * 14} ${DOCK.y0 - 3} L${DOCK.x0 + 14 + i * 14} ${DOCK.y1 + 3}" stroke="${LN}" stroke-width="1" opacity=".4"/>`).join("")}${[DOCK.x0 + 60, DOCK.x1].map((x) => `<circle cx="${x}" cy="${DOCK.y0 - 6}" r="5" fill="#a8817c" stroke="${LN}" stroke-width="1.4"/><circle cx="${x}" cy="${DOCK.y1 + 6}" r="5" fill="#a8817c" stroke="${LN}" stroke-width="1.4"/>`).join("")}</g>`;
-    // Gras, Klee, Blümchen
-    const mini = ["#eeb6b7", "#fffaf6", "#f5d77d", "#9fb8d6", "#f6d3d3"];
-    for (let i = 0; i < 520; i++) { const x = R() * W, y = R() * H; if (inPond(x, y) || inStream(x, y)) continue; s += `<use href="#tuft" x="${x}" y="${y}" width="${22 + R() * 12}" height="18"/>`; }
-    for (let i = 0; i < 120; i++) { const x = R() * W, y = R() * H; if (inPond(x, y) || inStream(x, y)) continue; s += `<use href="#clover" x="${x}" y="${y}" width="12" height="12"/>`; }
-    for (let i = 0; i < 260; i++) { const meadow = i < 140, x = meadow ? 980 + R() * 900 : R() * W, y = meadow ? 160 + R() * 640 : R() * H; if (inPond(x, y) || inStream(x, y)) continue; s += `<use href="#mini" x="${x}" y="${y}" width="${8 + R() * 5}" height="${8 + R() * 5}" color="${mini[i % 5]}"/>`; }
-    return s + `</svg>`;
+    // Gras, Klee, Blümchen – Wiese dichter, Wald mit Klee
+    const mini = ["#eeb6b7", "#fffaf6", "#f5d77d", "#9fb8d6", "#f6d3d3"], onPath = (x, y) => PATH_GRAVEL.some((p) => near(x, y, p, 36));
+    for (let i = 0; i < 560; i++) { const x = R() * W, y = R() * H; if (inPond(x, y) || inStream(x, y) || onPath(x, y)) continue; s += `<use href="#tuft" x="${x}" y="${y}" width="${22 + R() * 12}" height="18"/>`; }
+    for (let i = 0; i < 160; i++) { const x = R() * 940, y = R() * H; s += `<use href="#clover" x="${x}" y="${y}" width="12" height="12"/>`; }
+    DRIFTS.forEach(([cx, cy, rx, ry, c]) => { const col = { rosa: "#eeb6b7", gelb: "#f5d77d", blau: "#9fb8d6", weiss: "#fffaf6" }[c]; for (let i = 0; i < 70; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 1.25; s += `<use href="#mini" x="${cx + Math.cos(a) * rx * r}" y="${cy + Math.sin(a) * ry * r}" width="${8 + R() * 5}" height="${8 + R() * 5}" color="${R() < 0.8 ? col : pick(mini)}"/>`; } });
+    for (let i = 0; i < 160; i++) { const x = 980 + R() * 1800, y = 160 + R() * 1900; if (inPond(x, y) || inStream(x, y) || onPath(x, y) || inR({ x0: 1040, x1: 1840, y0: 880, y1: 1340 }, x, y)) continue; s += `<use href="#mini" x="${x}" y="${y}" width="${8 + R() * 4}" height="${8 + R() * 4}" color="${mini[i % 5]}"/>`; }
+    return { img: (s + `</svg>`).replace(/href="#/g, 'href="#').replace(/<use href=/g, "<use xlink:href="), anim: A };
   }
-  world.innerHTML = groundSVG();
+  const gnd = groundSVG();
+  world.innerHTML = `<img class="ground" alt="" width="${W}" height="${H}" src="${URL.createObjectURL(new Blob([gnd.img], { type: "image/svg+xml" }))}"><svg class="ground" style="pointer-events:none" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${gnd.anim}</svg>`;
+  // Boden einmal in Kacheln vormalen (Bitmap statt SVG = flüssiges Schieben)
+  (function bake() {
+    const img = world.querySelector("img.ground");
+    const go = () => {
+      const q = Math.min(1.6, Math.sqrt(15e6 / (W * H)) , (devicePixelRatio || 1) * 1.1), TW = W / 2, TH = H / 2, frag = document.createDocumentFragment();
+      try {
+        for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
+          const c = document.createElement("canvas"); c.width = Math.round(TW * q); c.height = Math.round(TH * q); c.className = "ground";
+          c.style.cssText = `position:absolute;left:${tx * TW}px;top:${ty * TH}px;width:${TW}px;height:${TH}px`;
+          c.getContext("2d").drawImage(img, tx * TW, ty * TH, TW, TH, 0, 0, c.width, c.height); frag.appendChild(c);
+        }
+        world.insertBefore(frag, img); img.remove();
+      } catch (e) {}
+    };
+    if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go);
+  })();
   world.appendChild(spritesEl);
   E.forEach((o) => draw(o));
 
@@ -197,14 +285,14 @@
   const glows = document.createElement("div"); glows.className = "glows"; glows.style.cssText += `;width:${W}px;height:${H}px;z-index:9100`; world.appendChild(glows);
   const fx = document.createElement("div"); fx.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:9200;pointer-events:none`; world.appendChild(fx);
   function renderGlows() {
-    let g = `<i style="left:1180px;top:900px;width:340px;height:260px"></i>`;
+    let g = `<i style="left:1190px;top:990px;width:380px;height:260px"></i>`;
     if (G.flags.bridge) lanterns.forEach((l) => (g += `<i style="left:${l.x}px;top:${l.y - 80}px;width:200px;height:200px"></i>`));
-    if (G.flags.fire) g += `<i style="left:${fire.x}px;top:${fire.y - 30}px;width:360px;height:300px;background:radial-gradient(rgba(255,190,120,.6),rgba(255,190,120,0) 70%)"></i>`;
-    if (G.flags.lights) g += `<i style="left:1610px;top:980px;width:520px;height:160px"></i>`;
+    if (G.flags.fire) g += `<i style="left:${fire.x}px;top:${fire.y - 30}px;width:380px;height:320px;background:radial-gradient(rgba(255,190,120,.6),rgba(255,190,120,0) 70%)"></i>`;
+    if (G.flags.lights) g += `<i style="left:1645px;top:1060px;width:520px;height:170px"></i>`;
     glows.innerHTML = g;
   }
   renderGlows();
-  fx.insertAdjacentHTML("beforeend", Array.from({ length: 22 }, (_, i) => { const p = i < 10 ? [2100 + R() * 500, 1050 + R() * 420] : i < 17 ? [200 + R() * 650, 600 + R() * 1300] : [1000 + R() * 850, 300 + R() * 450]; return `<i class="ffly" style="left:${p[0]}px;top:${p[1]}px;animation-delay:${-i * 0.7}s;animation-duration:${7 + (i % 5)}s"></i>`; }).join(""));
+  fx.insertAdjacentHTML("beforeend", Array.from({ length: 26 }, (_, i) => { const p = i < 10 ? [2100 + R() * 520, 1100 + R() * 450] : i < 19 ? [200 + R() * 650, 600 + R() * 1300] : [1000 + R() * 850, 300 + R() * 500]; return `<i class="ffly" style="left:${p[0]}px;top:${p[1]}px;animation-delay:${-i * 0.7}s;animation-duration:${7 + (i % 5)}s"></i>`; }).join(""));
 
   // ---------- Raster & Wegfindung ----------
   let grid;
@@ -215,8 +303,8 @@
     for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
       const x = gx * CELL + CELL / 2, y = gy * CELL + CELL / 2;
       let b = x < 110 || x > W - 110 || y < 150 || y > H - 90;
-      if (!b && (inStream(x, y) || inPond(x, y))) b = !(inR(DOCK, x, y) || (G.flags.bridge && inR(BRIDGE, x, y)));
-      if (!b && (inR({ x0: POND.x - POND.rx - 16, x1: POND.x + POND.rx + 16, y0: POND.y - POND.ry - 14, y1: POND.y + POND.ry + 14 }, x, y)) && ((x - POND.x) / (POND.rx + 14)) ** 2 + ((y - POND.y) / (POND.ry + 12)) ** 2 < 1 && !inR(DOCK, x, y)) b = true;
+      if (!b && (inStream(x, y) || inPond(x, y))) b = !(inR(DOCKW, x, y) || (G.flags.bridge && inR(BRIDGE, x, y)));
+      if (!b && (inR({ x0: POND.x - POND.rx - 16, x1: POND.x + POND.rx + 16, y0: POND.y - POND.ry - 14, y1: POND.y + POND.ry + 14 }, x, y)) && ((x - POND.x) / (POND.rx + 14)) ** 2 + ((y - POND.y) / (POND.ry + 12)) ** 2 < 1 && !inR(DOCKW, x, y)) b = true;
       if (!b) for (const o of obs) if (x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1) { b = true; break; }
       grid[gy * GW + gx] = b ? 1 : 0;
     }
@@ -285,7 +373,7 @@
   let holdT;
   function hold(ms, fn) { const g = P.gen; P.busy = true; clearTimeout(holdT); holdT = setTimeout(() => { if (g !== P.gen) return; P.busy = false; if (fn) fn(); else anim("idle"); }, ms); }
   function goTo(x, y, then) {
-    P.gen++; P.busy = false; clearTimeout(holdT); manualCam = false;
+    P.gen++; P.busy = false; clearTimeout(holdT); manualCam = false; vel.x = vel.y = 0;
     const t = nearestFree(x, y), path = findPath({ x: P.x, y: P.y }, t);
     if (!path) { say("Da komme ich nicht hin …", 1800); return; }
     P.path = path; P.then = then || null; P.seg = null;
@@ -386,7 +474,7 @@
     if (c === "bridge") return cinematic(bridge.x, bridge.y, () => { G.inv.holz = Math.max(0, (G.inv.holz || 0) - 6); renderInv(); G.flags.bridge = 1; draw(bridge, "pop"); sparks(bridge.x, bridge.y, 16); lanterns.forEach((l, k) => setTimeout(() => { l.hidden = false; draw(l, "pop"); }, 200 + k * 160)); buildGrid(); renderGlows(); }, done);
     if (c === "ducks") return cinematic(POND.x, POND.y, () => { G.flags.ducks = 1; ducks.forEach((d) => { d.hidden = false; draw(d, "pop"); }); sparks(POND.x, POND.y, 12); }, done);
     if (c === "fire") return cinematic(fire.x, fire.y - 30, () => { G.flags.fire = 1; draw(fire, "pop"); sparks(fire.x, fire.y - 30, 14); renderGlows(); }, done);
-    if (c === "lights") return cinematic(1400, 1000, () => { G.flags.lights = 1; strl.hidden = false; draw(strl, "pop"); draw(house, "pop"); sparks(1610, 960, 16); renderGlows(); }, done);
+    if (c === "lights") return cinematic(1500, 1060, () => { G.flags.lights = 1; strl.hidden = false; draw(strl, "pop"); draw(house, "pop"); sparks(1645, 1050, 16); renderGlows(); }, done);
     done();
   }
 
@@ -470,7 +558,7 @@
   // ---------- Teich, Lagerfeuer, Haus ----------
   const FISH = ["Stichling", "Goldfisch", "Forelle", "kleinen Karpfen", "Barsch"];
   function fishTap() {
-    goThen(DOCK.x1 - 14, 1252, () => {
+    goThen(DOCK.x1 - 14, 1331, () => {
       anim("fish", false); P.busy = true;
       hold(7600, () => {
         if (Math.random() < 0.12) { say("Nur ein alter Stiefel 👢", 2200); anim("cry"); hold(2000); return; }
@@ -492,7 +580,7 @@
     say("Bald kann ich hier rein! 🏡", 2200); hold(2200);
   }
   // Steg als unsichtbarer Tipp-Bereich
-  add({ kind: "dock", x: (DOCK.x0 + DOCK.x1) / 2, y: 1252, w: DOCK.x1 - DOCK.x0, h: 50, flat: true, z: 3, html: () => `<div style="width:100%;height:50px"></div>`, tap: () => (G.flags.bridge ? fishTap() : null) });
+  add({ kind: "dock", x: (DOCK.x0 + DOCK.x1) / 2, y: 1331, w: DOCK.x1 - DOCK.x0, h: 50, flat: true, z: 3, html: () => `<div style="width:100%;height:50px"></div>`, tap: () => (G.flags.bridge ? fishTap() : null) });
   draw(E[E.length - 1]);
   buildGrid();
 
@@ -504,6 +592,7 @@
     const a = SKYN[k], b = SKYN[k + 1]; night = a[1] + (b[1] - a[1]) * (G.tod - a[0]) / (b[0] - a[0]);
     document.documentElement.style.setProperty("--night", night.toFixed(3));
     document.documentElement.style.setProperty("--rain", raining ? 1 : 0);
+    const dark = night > 0.01 || raining; if (veil.style.display !== (dark ? "" : "none")) { veil.style.display = dark ? "" : "none"; glows.style.display = night > 0.01 ? "" : "none"; }
     const isN = night > 0.5;
     if ($("clock").dataset.n !== String(isN)) { $("clock").dataset.n = isN; $("clock").innerHTML = isN ? `<svg viewBox="0 0 40 40"><path d="M26 6 A15 15 0 1 0 35 27 A12 12 0 1 1 26 6Z" fill="#fbf2d8" stroke="${LN}" stroke-width="2.2" stroke-linejoin="round"/></svg>` : `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#fbe3a6" stroke="${LN}" stroke-width="2.2"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((r) => `<path d="M20 5 L20 8" stroke="${LN}" stroke-width="2.2" stroke-linecap="round" transform="rotate(${r} 20 20)"/>`).join("")}</svg>`; $("clock").style.background = isN ? "#475469" : ""; }
   }
@@ -513,7 +602,7 @@
 
   // ---------- Schmetterlinge, Enten ----------
   const BF = (c) => `<svg viewBox="0 0 30 24"><g class="bob"><g class="wing wl"><path d="M15 12 C9 0 0 2 2 9 C3 13 9 14 15 12Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/><path d="M15 13 C9 15 4 20 7 22 C10 24 14 18 15 13Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/></g><g class="wing wr"><path d="M15 12 C21 0 30 2 28 9 C27 13 21 14 15 12Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/><path d="M15 13 C21 15 26 20 23 22 C20 24 16 18 15 13Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/></g><ellipse cx="15" cy="13" rx="1.4" ry="5" fill="${LN}"/><path d="M15 8 q-2 -4 -4 -5 M15 8 q2 -4 4 -5" stroke="${LN}" stroke-width=".9" fill="none"/></g></svg>`;
-  const bfl = [["#eeb6b7", 1000, 200, 1880, 800], ["#9fb8d6", 1000, 200, 1880, 800], ["#f5d77d", 1000, 880, 1880, 1800], ["#fffaf6", 2000, 800, 2700, 1800], ["#eeb6b7", 1000, 880, 1880, 1800]].map(([c, x0, y0, x1, y1]) => { const el = document.createElement("div"); el.className = "bfly"; el.innerHTML = BF(c); fx.appendChild(el); const b = { el, x: rnd(x0, x1), y: rnd(y0, y1), box: [x0, y0, x1, y1] }; el.style.left = b.x + "px"; el.style.top = b.y + "px"; return b; });
+  const bfl = [["#eeb6b7", 1000, 200, 1860, 820], ["#9fb8d6", 1000, 200, 1860, 820], ["#f5d77d", 1060, 900, 1820, 1300], ["#fffaf6", 2000, 800, 2700, 1700], ["#eeb6b7", 1000, 1550, 1850, 1850], ["#f6d3d3", 2050, 500, 2650, 1000]].map(([c, x0, y0, x1, y1]) => { const el = document.createElement("div"); el.className = "bfly"; el.innerHTML = BF(c); fx.appendChild(el); const b = { el, x: rnd(x0, x1), y: rnd(y0, y1), box: [x0, y0, x1, y1] }; el.style.left = b.x + "px"; el.style.top = b.y + "px"; return b; });
   function flutter(b) {
     if (reduce) return;
     const fl = COLLECT.filter((o) => o.kind === "wild" && !o.hidden && o.x > b.box[0] && o.x < b.box[2] && o.y > b.box[1] && o.y < b.box[3]);
@@ -535,28 +624,51 @@
     setTimeout(ambientLeaves, rnd(3000, 7000));
   }
   setTimeout(ambientLeaves, 3000);
+  // Windhauch: eine Welle läuft über den Bildschirm und bewegt Bäume, Büsche und Blumen
+  function gust() {
+    if (!reduce && !document.hidden) {
+      const dir = Math.random() < 0.5 ? 1 : -1, l = cam.x - vw() / S / 2, wdt = vw() / S, k = rnd(0.7, 1.3);
+      for (const o of E) {
+        if (!o.el || o.hidden || o.el.classList.contains("off")) continue;
+        const svg = o.el.firstElementChild; if (!svg || !svg.classList || !(svg.classList.contains("tree") || svg.classList.contains("bush") || svg.classList.contains("flower"))) continue;
+        const u = clamp((o.x - l) / wdt, 0, 1), delay = (dir > 0 ? u : 1 - u) * 1400, amp = (svg.classList.contains("flower") ? 7 : svg.classList.contains("bush") ? 2.5 : 2) * k * dir;
+        svg.animate([{ transform: "skewX(0)" }, { transform: `skewX(${-amp}deg)` }, { transform: `skewX(${amp * 0.45}deg)` }, { transform: `skewX(${-amp * 0.2}deg)` }, { transform: "skewX(0)" }], { duration: 2200, delay, easing: "ease-in-out" });
+      }
+    }
+    setTimeout(gust, rnd(5000, 9000));
+  }
+  setTimeout(gust, 2500);
 
   // ---------- Kamera & Eingabe ----------
   const vw = () => view.clientWidth, vh = () => view.clientHeight;
   let S = 1; const cam = { x: P.x, y: P.y - 40 };
   function scale() { S = clamp(Math.min(vw() / 1100, vh() / 780), vw() < 700 ? 0.72 : 0.55, 1.25); }
-  function applyCam() {
-    const hw = vw() / S / 2, hh = vh() / S / 2;
+  function clampCam() {
+    const hw = vw() / S / 2, hh = vh() / S / 2, x = cam.x, y = cam.y;
     cam.x = clamp(cam.x, Math.min(hw, W / 2), Math.max(W - hw, W / 2)); cam.y = clamp(cam.y, Math.min(hh, H / 2), Math.max(H - hh, H / 2));
+    if (cam.x !== x) vel.x = 0; if (cam.y !== y) vel.y = 0;
+  }
+  function applyCam() {
+    clampCam();
     world.style.transform = `translate3d(${Math.round(vw() / 2 - cam.x * S)}px, ${Math.round(vh() / 2 - cam.y * S)}px, 0) scale(${S})`;
   }
   scale(); addEventListener("resize", () => { scale(); applyCam(); });
-  let down = null;
-  view.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, id: e.pointerId }; });
+  let down = null; const vel = { x: 0, y: 0 }; let samples = [];
+  view.addEventListener("pointerdown", (e) => { vel.x = vel.y = 0; samples = [[performance.now(), e.clientX, e.clientY]]; down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, id: e.pointerId }; });
   view.addEventListener("pointermove", (e) => {
     if (!down || e.pointerId !== down.id) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (!down.moved && Math.hypot(dx, dy) > 10) { down.moved = true; view.classList.add("drag"); try { view.setPointerCapture(e.pointerId); } catch (_) {} }
-    if (down.moved) { manualCam = true; camGoal = null; cam.x = down.cx - dx / S; cam.y = down.cy - dy / S; }
+    if (down.moved) { manualCam = true; camGoal = null; cam.x = down.cx - dx / S; cam.y = down.cy - dy / S; clampCam(); }
+    const now = performance.now(); samples.push([now, e.clientX, e.clientY]); while (samples.length > 2 && now - samples[0][0] > 90) samples.shift();
   });
   view.addEventListener("pointerup", (e) => {
     if (!down) return; const d = down; down = null; view.classList.remove("drag");
-    if (d.moved) return;
+    if (d.moved) {
+      const now = performance.now(), a = samples[0], dt = (now - a[0]) / 1000;
+      if (dt > 0.008 && now - samples[samples.length - 1][0] < 60) { vel.x = -(e.clientX - a[1]) / dt / S; vel.y = -(e.clientY - a[2]) / dt / S; const sp = Math.hypot(vel.x, vel.y), mx = 2600; if (sp > mx) { vel.x *= mx / sp; vel.y *= mx / sp; } }
+      return;
+    }
     if (e.target.closest(".pet")) return;
     const sp = e.target.closest(".sp.tap");
     if (sp) { const o = E[+sp.dataset.i]; if (o && o.tap) { o.tap(); return; } }
@@ -571,10 +683,11 @@
   // ---------- Takt ----------
   let last = performance.now(), saveIn = 4;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!document.hidden) {
       stepPet(dt);
       // Kamera
+      if (manualCam && !down && (vel.x || vel.y)) { cam.x += vel.x * dt; cam.y += vel.y * dt; const k = Math.exp(-dt * 3.2); vel.x *= k; vel.y *= k; if (Math.hypot(vel.x, vel.y) < 8) vel.x = vel.y = 0; }
       const tgt = camGoal || (!manualCam ? { x: P.x, y: P.y - 40 } : null);
       if (tgt) { const k = Math.min(1, dt * (camGoal ? 2.2 : 3.2)); cam.x += (tgt.x - cam.x) * k; cam.y += (tgt.y - cam.y) * k; }
       applyCam();
@@ -583,6 +696,10 @@
     requestAnimationFrame(frame);
   }
   let tickAcc = 0;
+  function cull() {
+    const hw = vw() / S / 2 + 260, hh = vh() / S / 2 + 260, l = cam.x - hw, r = cam.x + hw, t = cam.y - hh, b = cam.y + hh + 200;
+    for (const o of E) if (o.el) { const on = o.x + o.w / 2 > l && o.x - o.w / 2 < r && o.y > t && o.y - o.w * 1.6 < b; if (o.el.classList.contains("off") === on) o.el.classList.toggle("off", !on); }
+  }
   function tick(dt) {
     tickAcc += dt; if (tickAcc < 0.2) return; const d = tickAcc; tickAcc = 0;
     G.tod = (G.tod + d / DAY) % 1; skyUpdate();
@@ -593,6 +710,7 @@
       if (stageOf(b.g) !== st) { redrawBed(i, true); if (b.g >= 1) sparks(beds[i].x, beds[i].y - 50, 8); }
       else { const bar = beds[i].el.querySelector(".pbar i"); if (bar) bar.style.width = Math.round(b.g * 100) + "%"; }
     });
+    cull();
     COLLECT.forEach((o) => { if (G.picked[o.cid] > 0 && (G.picked[o.cid] -= d) <= 0) { delete G.picked[o.cid]; o.hidden = false; draw(o, "respawn"); } });
     // Leerlauf: kleine Animationen
     if (!P.path.length && !P.busy) { P.idle += d; if (P.idle > 9) { P.idle = 0; const a = night > 0.7 ? pick(["sleep", "yawn", "look"]) : pick(["look", "yawn", "think", "hop", "love", "wave", "dance"]); petPlay(pe, a); P.anim = a; setTimeout(() => { if (!P.path.length && !P.busy && P.anim === a) anim("idle"); }, a === "sleep" ? 7000 : 3000); } }
@@ -600,11 +718,11 @@
   }
 
   // ---------- Start ----------
-  placePet(); renderInv(); renderQuest(); skyUpdate(); G.beds.forEach((_, i) => bedState(i)); applyCam();
+  placePet(); renderInv(); renderQuest(); skyUpdate(); G.beds.forEach((_, i) => bedState(i)); applyCam(); cull();
   anim("wave"); hold(1800);
   if (G.q === 0 && !G.cnt.plant) setTimeout(() => say(`Hallo ${profile.name || ""}! Tipp irgendwo hin, dann laufe ich los.`.replace("  ", " "), 4200), 700);
   requestAnimationFrame(frame);
   document.addEventListener("visibilitychange", () => { last = performance.now(); if (document.hidden) save(); });
   addEventListener("pagehide", save);
-  window.__welt = { G, P, cam, goTo, setTod: (t) => { G.tod = t; skyUpdate(); }, startRain, ev, beds, E, buildGrid, save, jump: (x, y) => { P.x = x; P.y = y; placePet(); cam.x = x; cam.y = y; } };
+  window.__welt = { grid: () => grid, GW, GH, CELL, G, P, cam, goTo, setTod: (t) => { G.tod = t; skyUpdate(); }, startRain, ev, beds, E, buildGrid, save, jump: (x, y) => { P.x = x; P.y = y; placePet(); cam.x = x; cam.y = y; } };
 })();

@@ -8,8 +8,7 @@
 .sp svg{display:block;width:100%;height:auto;overflow:visible}
 .sp.tap{pointer-events:auto;cursor:pointer}
 .sp.flat{transform:translate(-50%,-50%)}
-.sp .tree .crown,.sp .bush .crown{transform-box:fill-box;transform-origin:50% 100%;animation:wsway 6s ease-in-out infinite}
-.sp .flower .crown{transform-box:fill-box;transform-origin:50% 100%;animation:wsway 3.4s ease-in-out infinite}
+.sp > svg.tree,.sp > svg.bush,.sp > svg.flower{transform-origin:50% 100%}
 @keyframes wsway{50%{transform:skewX(-2.2deg)}}
 .sp.picked{transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .4s .25s;transform:translate(-50%,-160%) scale(1.3);opacity:0}
 .sp.gone{display:none}
@@ -46,7 +45,7 @@
 .sp.duck.flip svg{transform:scaleX(-1)}
 
 /* Wasser im Boden-SVG */
-.ground .flow{animation:flow 3s linear infinite}
+.ground .flow{animation:flow 3s steps(15) infinite}
 @keyframes flow{to{stroke-dashoffset:-60}}
 .ground .ripple{transform-box:fill-box;transform-origin:center;animation:wripple 3.4s ease-out infinite}
 @keyframes wripple{0%{transform:scale(.2);opacity:.9}100%{transform:scale(2.4);opacity:0}}
@@ -132,3 +131,16 @@
 @media (max-width:600px){ .quest{width:min(15rem,56vw);padding:.55rem .65rem .65rem} .quest h3{font-size:.85rem} .chip{font-size:.75rem;padding:.25rem .5rem .25rem .3rem} .chip svg{width:1.15rem;height:1.15rem} }
 
 .sp.plot{position:absolute;padding:0;border:0;background:none}
+
+.sp .laundry{animation:laundry 2.6s ease-in-out infinite}
+@keyframes laundry{50%{transform:skewX(-7deg)}}
+.sp .frond{transform-box:fill-box;transform-origin:50% 0;animation:frond 4.6s ease-in-out infinite}
+@keyframes frond{50%{transform:skewX(6deg)}}
+.sp .beeo{animation:beeo 3.8s ease-in-out infinite}
+@keyframes beeo{0%,100%{transform:translate(0,0)}25%{transform:translate(18px,-22px)}50%{transform:translate(-4px,-38px)}75%{transform:translate(-20px,-16px)}}
+.sp .ripple2{transform-box:fill-box;transform-origin:center;animation:wripple 3s ease-out infinite}
+.sp .flowv{animation:flowv 1.2s linear infinite}
+@keyframes flowv{to{stroke-dashoffset:-24}}
+.sp.off{display:none}
+img.ground{user-select:none;-webkit-user-drag:none;pointer-events:none}
+canvas.ground{pointer-events:none;display:block}
