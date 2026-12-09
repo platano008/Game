@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{background:#b5cb92;margin:0;padding:6px;font:10px sans-serif}.r{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}canvas{image-rendering:pixelated}.b{position:relative}</style></head><body><div id="g" class="r"></div>
+<script src="../pixart.js"></script><script>
+const S=+(new URLSearchParams(location.search).get("s")||3);
+function show(name,a){const d=document.createElement("div");d.className="b";const cs=Array.isArray(a.c)?a.c:[a.c];
+ const box=document.createElement("div");box.style.cssText=`position:relative;width:${a.w*S}px;height:${a.h*S}px`;
+ const add=(c)=>{const k=c.cloneNode();k.getContext("2d").drawImage(c,0,0);k.style.cssText=`position:absolute;left:0;top:0;width:${a.w*S}px;height:${a.h*S}px`;box.appendChild(k);};
+ if(a.trunk){add(a.trunk);add(a.crown);} else add(cs[0]);
+ d.appendChild(box);d.append(name);g.appendChild(d);}
+const L=new URLSearchParams(location.search).get("set")||"a";
+if(L==="a"){
+show("house",ART.house({}));show("house+",ART.house({vase:1,lights:1}));show("shed",ART.shed());show("tree",ART.tree("tree",0,70));show("tree2",ART.tree("tree",2,70));show("tree3",ART.tree("tree",3,62));show("pine",ART.tree("pine",0,48));show("birch",ART.tree("birch",0,40));show("willow",ART.tree("willow",0,110));
+}else if(L==="b"){
+["plain","berries","flowers","hortensie-blau","hortensie-rosa","hortensie-lila"].forEach(v=>show(v,ART.bush(v,44)));
+["rosa","gelb","blau","weiss","rot","lila"].forEach(c=>show(c,ART.flower(c,0)));show("sunf",ART.sunflower());show("lav",ART.lavender());show("mush",ART.mushroom());show("stick",ART.stick());show("reeds",ART.reeds());show("fern",ART.fern());show("rock",ART.rock());show("rockb",ART.rock("big"));show("tall",ART.rock("tall"));show("step",ART.stepStone(1));show("lily",ART.lily(1));
+}else if(L==="c"){
+show("bed",ART.bed(0));show("bedw",ART.bed(1,"tulpe",4));["radieschen","karotte","erdbeere","lavendel","vergissmeinnicht","sonnenblume","kuerbis"].forEach(p=>show(p,ART.bed(0,p,4)));show("sprout",ART.bed(1,"karotte",1));show("st2",ART.bed(0,"tulpe",2));show("st3",ART.bed(0,"tulpe",3));
+}else if(L==="d"){
+show("bench",ART.bench());show("table",ART.table());show("picnic",ART.picnic());show("signpost",ART.signpost([["WIESE",-1],["TEICH",1],["WALD",-1],["OBST",1]]));show("sign",ART.sign("OBST·BALD"));show("mail",ART.mailbox(1));show("mail0",ART.mailbox(0));show("lant",ART.lantern(1));show("cl",ART.clothesline());show("sl",ART.stringLights(100));show("fence",ART.fence(60));show("gate",ART.gate());show("hive",ART.beehive());show("tent",ART.tent());show("fire",ART.campfire(1));show("fire0",ART.campfire(0));show("log",ART.log(40));show("stump",ART.stump());show("dolmen",ART.dolmen());show("ruin",ART.ruinwall());show("bramble",ART.bramble());show("nest",ART.nest());show("barrel",ART.barrel());show("wood",ART.woodpile());show("smoke",ART.smoke());
+}else{
+show("boat",ART.boat());show("sail",ART.sailboat());show("drift",ART.driftlog());show("duck",ART.duck());show("turtle",ART.turtle());show("frog",ART.frog());show("crab",ART.crab());show("shell",ART.shell());show("deer",ART.deer(0));show("deerm",ART.deer(1));show("boar",ART.boar(0));show("rabbit",ART.rabbit(0));show("rac",ART.raccoon(0));show("bird",ART.bird("#e58a4a"));show("bh",ART.bridgeH(120,1));show("bh0",ART.bridgeH(120,0));show("bv",ART.bridgeV(90,30,1));show("bf",ART.butterfly("rosa"));
+}
+</script></body></html>

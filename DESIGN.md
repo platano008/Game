@@ -1,68 +1,62 @@
 # Design-Code für die Welt
 
 Diese Regeln gelten für jede Änderung an der Karte, den Figuren und allem, was darauf steht.
-**Stil: Pixelspiel** (Vorlage: Garten mit Bank, Steg und Hortensien, IMG_5742), weiterhin **Blick von der Ecke** (Schrägansicht).
+**Stil: 2D-Pixelspiel**, gerade von oben/vorne gesehen (wie die Vorlage mit Bank, Picknick, Steg und Hortensien, IMG_5742).
+Offene Welt: man läuft frei über die Inseln.
 
-## 0. Pixel
+Nach jeder Änderung prüfen: `python3 tests/check.py` (Karte), `python3 tests/det.py` (Karte bleibt gleich),
+Bilder anschauen. Galerien: `tests/galerie-dinge.html?set=a…e`, `tests/galerie-figuren.html?f=mira:idle:0,…`.
 
-- Ein Kunstpixel = **2 Weltpixel** (`PIX.PX`). Alles nutzt dieselbe Pixelgröße: Boden, Dinge, Figuren. Keine gemischten Pixelgrößen.
-- Keine Kantenglättung: Boden wird Pixel für Pixel erzeugt (`PIX.ground`), Zeichnungen werden ohne Glättung umgewandelt und auf ihre eigenen Farben eingerastet (`PIX.pixelate`), Bäume und Büsche sind eigene Pixelgrafik (`PIX.tree`).
+## 0. Vorher überlegen
+
+Bevor etwas gezeichnet oder gebaut wird: Wie sieht es in echt aus? Von welcher Seite sehen wir es? Welche Teile hat es
+(z. B. Haus: Sockel, Wand, Balken, Fenster mit Läden, Blumenkasten, Tür mit Bogen, Treppe, Lampe, Dach mit Ziegeln, Schornstein)?
+Wie groß ist es neben der Figur? Erst dann zeichnen.
+
+## 1. Pixel
+
+- Ein Kunstpixel = **2 Weltpixel** (`PIX.PX`). Alles hat dieselbe Pixelgröße: Boden, Dinge, Figuren. Nie Bilder vergrößern oder mischen.
+- Alles ist echte Pixelgrafik ohne Kantenglättung: Dinge in `pixart.js`, Figuren in `pixchar.js`, Boden in `welt-pixel.js`.
 - Die Kamera skaliert so, dass ein Kunstpixel immer ganze Bildschirmpixel hat.
-- Bewegtes läuft in wenigen Einzelbildern (Figuren 8 pro Sekunde, Feuer, Rauch, Tiere 4 Bilder).
-- Schrift auf Schildern: Pixelschrift 3×5, Wörter höchstens 5–6 Buchstaben.
-- Farben der Vorlage: Gras `#b5cb92`, Wasser `#7fc2c6`, Weg `#fec691`, Holz `#d39568`, dunkle Linie `#4e3f35`. Kronen aus vielen kleinen Ballen mit gelben Lichtflecken, dunkler Saum unten.
-- Umrisse an Figuren sind farbig (abgedunkelte Nachbarfarbe), nicht schwarz.
-
-## Figuren
-
-- Spielbar in der Welt: **Mira** (rote Haare, weißes Kleid) und **Lotte** (blonde Zöpfe, Schuluniform), `pixchar.js`. 64×56 Pixel, Figur 32×48, Füße auf der untersten Zeile.
-- Arme nie über dem Kopf. Arme sind ein Stück (Ärmel mit dunkler Kante, Hand in Hautfarbe).
-
-Nach jeder Änderung `python3 tests/check.py` laufen lassen (Karte), dazu `tests/det.py` (Karte bleibt gleich) und Bilder anschauen.
-
-## 1. Linien
-
-- **Gleiche Dicke überall**, gemessen in Weltpixeln, egal wie groß eine Zeichnung skaliert ist:
-  - Umrisse: **etwa ein Kunstpixel** (2,6 Weltpixel vor dem Umwandeln, damit die Linie nach dem Einrasten durchgehend bleibt).
-  - Detaillinien (Bretter, Fugen, Holzmaserung, Falten): heller `#8f6d58`, an den Enden offen.
-- Das macht `lineStyle()` in `welt.js` automatisch beim Zeichnen. Neue Zeichnungen deshalb einfach mit der Linienfarbe `LN` zeichnen und keine Dicken von Hand ausgleichen.
-- Figuren (`pets.js`) bekommen in der Welt `PET_LINE`, damit ihre Umrisse genauso dick sind wie die Karte.
-- Inseln und Terrasse im Boden: Umriss 2,0–2,4 px, keine dickeren Ränder.
+- Bewegtes läuft in wenigen Einzelbildern (Figuren 8/s, Feuer, Rauch, Wäsche, Enten, Tiere 2–4 Bilder).
+- Schrift: Pixelschrift 3×5, Wörter kurz.
 
 ## 2. Zeichenstil
 
-- Detaillinien hören vor dem Rand auf (an beiden Enden offen), sie sind nur angedeutet.
-- Flächen sind flach gefüllt, ohne Verläufe. Schrägansicht: oben hell, linke Seite mittel, rechte Seite dunkel.
-- Holz bekommt Bretter mit versetzten Fugen und kleine Nagelpunkte.
-- Farben gehen durch `TONE()`: etwas weniger Sättigung, etwas heller, leicht warm. Keine knalligen Farben dazumalen.
-- Wenig Kleinkram auf dem Boden. Lieber wenige, gut gesetzte Details.
+- Licht kommt von **oben links**: oben/links hell, unten/rechts dunkel, 3–5 Töne pro Fläche.
+- Umrisse dunkelbraun `#3b2a28` bei Gebautem, bei Pflanzen eine dunklere Grünstufe, bei Figuren getönt (Haar dunkelrot, Haut warm, Stoff grau).
+- Jedes Ding hat Details: Holz mit Brettern, Fugen, Maserung, Nägeln; Steine mit Fugen und Moos; Kronen aus vielen Ballen mit
+  einzelnen gelben Lichtflecken; Wäsche, Bücher, Tassen, Blüten.
+- Farben aus der Vorlage: Gras `#b6cc92`, Wasser `#7fc2c6`, Weg `#fec691`, Holz `#d39568`, Dach `#c96650`.
+- Ufer: Grasrand, schmale Erdkante unten, Schatten im Wasser, heller Wasserrand, Glitzerstriche.
 
-## 3. Ebenen (was ist vorne, was hinten)
+## 3. Größen
 
-- Jedes Ding hat einen **Fußpunkt**: der Punkt, an dem es den Boden berührt. Die Zeichnung muss mit ihrer Unterkante genau dort enden (Baumstamm, Füße, Pfosten).
-  - Keine CSS-Regel darf die Zeichnung im Sprite verschieben. (Fehler gefunden: `.tree` aus `garten.css` hat Bäume um ihre ganze Höhe nach unten gerückt.)
-  - Pixelbilder ersetzen das SVG an derselben Stelle und in derselben Größe; der Fußpunkt bleibt gleich.
-- Dinge in Vorderansicht (Bäume, Tiere, Blumen, Figur): weiter unten auf dem Bildschirm heißt weiter vorne.
-- Feste Dinge in Schrägansicht (Haus, Schuppen, Beete, Steine …) sind Kisten mit Grundfläche. Etwas steht davor, wenn es **vor einer der beiden vorderen Seiten** steht (`inFront()`), sonst dahinter. Das gilt für die Figur, Tiere und alles Feste. Erledigt `depthZ()`.
-- Was sich bewegt (Figur, Tiere), wechselt die Ebene laufend während der Bewegung, nicht erst am Ziel.
-- Flaches am Boden (Picknickdecke, Seerosen, Brücken, Trittsteine) liegt immer unter allem anderen.
+- Figur: 40×57 Kunstpixel. Türen sind etwa so hoch wie die Figur, Bäume deutlich höher (Baum ~84 breit), Bank/Tisch etwas breiter als die Figur.
 
-## 4. Untergrund
+## 4. Ebenen
 
-- Alles Landige steht auf Land, mit Abstand zum Ufer (Bäume mindestens 14 px Stamm-Abstand). Im Wasser stehen nur Schilf, Seerosen, Boote, Enten, Treibholz, Trittsteine.
-- Aufgesetzte Teile sitzen fest: der Schornstein steckt im Dach, Blumenkästen hängen am Fenster, nichts schwebt.
+- Jedes Ding hat einen **Fußpunkt** (`x`, `y`) dort, wo es den Boden berührt; die Zeichnung endet genau dort (`ax`, `ay` in der Zeichnung).
+- Was weiter unten steht, ist vorne (Ebene = `y`). Flaches am Boden (Brücken, Decke, Seerosen, Trittsteine) liegt immer unten.
+- Tiere wechseln die Ebene laufend, während sie gehen.
 
-## 5. Wege und Brücken freihalten
+## 5. Untergrund und Platz
 
-- Auf und vor Brücken steht nichts, was sie verdeckt oder blockiert. Bäume halten mindestens 90 px Abstand zur Brücke, und kein Baum steht so davor, dass seine Krone die Brücke verdeckt.
-- Ausnahmen mit Absicht: Tor, Schild, Laternen, Dornenhecke (das ist das Rätsel).
-- Wege bleiben begehbar. Feste Dinge stehen nicht auf dem Weg oder dicht an einem Hauseingang.
+- Landiges steht auf Land, mit Abstand zum Ufer. Im Wasser nur Schilf, Seerosen, Boote, Enten, Treibholz, Trittsteine.
+- Nichts schwebt: Schornstein sitzt auf dem Dach, Kästen hängen am Fenster, Laternen stehen auf dem Boden.
+- Feste Dinge haben eine Fußfläche (`foot`) und überlappen sich nicht.
+- Brücken und Wege bleiben frei: Bäume mindestens 110 px weg von Brücken, nichts Hohes direkt davor.
+  Absicht: Tor und Schild an der Obst-Brücke, Dornenhecke auf der Wald-Brücke, Laternen an den Enden.
 
-## 6. Platz
+## 6. Gleich bei jedem Laden
 
-- Feste Dinge überlappen sich nicht (Kisten, Bäume, Steine, Büsche). Zufällig verteilte Dinge (Wald, Farne, Pilze) prüfen beim Setzen Abstand zu allem, was schon steht.
-- Nichts Hohes direkt hinter einem Gebäude, das über das Dach ragt.
+- Beim Aufbau nur den festen Zufall `R()` / `pickR()` benutzen, nie `Math.random()`.
+  Zufall nur für Lebendiges (Tiere laufen, Blätter fallen, Fang beim Angeln).
 
-## 7. Gleich bei jedem Laden
+## Figuren
 
-- Beim Aufbau der Welt nur den festen Zufall `R()` und `pickR()` benutzen, nie `Math.random()`. Zufall ist nur für Lebendiges erlaubt (Tiere laufen, Blätter fallen, Fang beim Angeln).
+- **Mira**: rote Bob-Frisur mit Pony, Augen zu (zufrieden), Kopfhörer um den Hals, weites weißes Hängerkleid mit Glockenärmeln
+  und Stern, schwarze Söckchen, rosa Schuhe.
+- **Lotte**: hellblonde, zipfelige Zöpfe mit rosa Schleifen, große dunkelblaue Augen, weiße Bluse, rote Schleife, Jeans-Latzkleid
+  mit Tasche, dunkler Faltenrock, Kniestrümpfe, rote Schuhe.
+- Arme sind ein Stück (Ärmel mit Kante, Hand in Hautfarbe), nie über dem Kopf.

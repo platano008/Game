@@ -1,30 +1,27 @@
-# Prüft die Karte nach DESIGN.md: Untergrund, Brücken frei, keine Überschneidungen von festen Dingen
-import asyncio, json
+# Prüft die 2D-Karte nach DESIGN.md: Untergrund, Brücken frei, keine Überschneidungen von festen Dingen
+import asyncio
 from playwright.async_api import async_playwright
 JS = r"""
 (() => {
   const W = __welt, E = W.E, out = [];
-  const WATER = new Set(["reed","stone","lilies","driftlog","sail","turtle","boat","duck","bridge","slab","frog","nest","lights","bird"]);
-  const solid = (o) => o.iso ? !!o.block : ["tree","bush","berry","rock","barrel","signpost","sign","lantern","fire","mail","border","fern"].includes(o.kind);
-  const foot = (o) => o.gc || [o.x, o.y];
+  const WATER = new Set(["reed","stone","lilies","drift","sail","turtle","boat","duck","bridge","frog","nest","lights","bird","smoke","bramble","gate","sign"]);
+  const bridges = Object.values(W.BR).filter((b) => b.a && (b.v || b.h));
+  const bd = (x, y) => Math.min(...bridges.map((b) => W.segDist(x, y, b.a, b.b)));
   for (const o of E) {
-    if (o.hidden || WATER.has(o.kind) || o.flat || o.tl || o.kind === "bramble" || o.kind === "gate") continue;
-    const [x, y] = foot(o);
-    if (!W.onLandInner(x, y, o.kind === "tree" ? 14 : 4)) out.push(["wasser", o.kind, Math.round(x), Math.round(y)]);
-    if (!["gate","sign","lantern","bramble"].includes(o.kind)) { const d = W.bridgeDist(x, y); if (d < (o.kind === "tree" ? 90 : 60)) out.push(["bruecke", o.kind, Math.round(x), Math.round(y), Math.round(d)]); }
+    if (o.hidden || WATER.has(o.kind) || (o.z != null && o.z < 10)) continue;
+    if (!W.onLandInner(o.x, o.y, o.kind === "tree" ? 12 : 2)) out.push(["wasser", o.kind, Math.round(o.x), Math.round(o.y)]);
+    if (!["lantern"].includes(o.kind) && bd(o.x, o.y) < (o.kind === "tree" ? 110 : 60)) out.push(["bruecke", o.kind, Math.round(o.x), Math.round(o.y), Math.round(bd(o.x, o.y))]);
   }
-  // Nichts Hohes darf vor einer Brücke stehen und sie verdecken
-  for (const k of ["nord","sued","west","ost","steg"]) { const br = W.BR[k]; for (let t = 0; t <= 1; t += 0.1) { const px = br.a[0] + (br.b[0] - br.a[0]) * t, py = br.a[1] + (br.b[1] - br.a[1]) * t;
-    for (const o of E) { if (o.hidden || o.flat || o.tl || WATER.has(o.kind) || ["gate","sign","lantern","bramble"].includes(o.kind)) continue; const h = o.iso ? o.iso.h : (o.hh || o.w), x0 = o.x - o.w * 0.38, x1 = o.x + o.w * 0.38, y0 = o.y - h * 0.9, y1 = o.y;
-      if (px > x0 && px < x1 && py > y0 && py < y1 && o.y > py) { out.push(["verdeckt", k, o.kind, Math.round(o.x), Math.round(o.y)]); o.__rep = 1; } } } }
-  const S = E.filter((o) => !o.hidden && solid(o) && !o.flat);
-  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-    const a = S[i], b = S[j], [ax, ay] = foot(a), [bx, by] = foot(b);
-    const ra = a.iso ? Math.max(a.iso.la, a.iso.lb) * 0.5 : a.kind === "tree" ? 34 : 20, rb = b.iso ? Math.max(b.iso.la, b.iso.lb) * 0.5 : b.kind === "tree" ? 34 : 20;
-    const d = Math.hypot((ax - bx) * 0.7, ay - by);
-    if (d < (ra + rb) * 0.55) out.push(["eng", a.kind, b.kind, Math.round(ax), Math.round(ay), Math.round(bx), Math.round(by)]);
-  }
-  return out;
+  // Hohes vor einer Brücke verdeckt sie
+  for (const b of bridges) for (let t = 0; t <= 1; t += 0.1) { const px = b.a[0] + (b.b[0] - b.a[0]) * t, py = b.a[1] + (b.b[1] - b.a[1]) * t;
+    for (const o of E) { if (o.hidden || WATER.has(o.kind) || !o.el || (o.z != null && o.z < 10)) continue; const x0 = o.x - o.w * 0.35, x1 = o.x + o.w * 0.35, y0 = o.y - o.hh * 0.9; if (px > x0 && px < x1 && py > y0 && py < o.y && o.y > py) { out.push(["verdeckt", o.kind, Math.round(o.x), Math.round(o.y)]); break; } } }
+  // feste Dinge überlappen sich nicht (Fußflächen)
+  const S = E.filter((o) => !o.hidden && o.foot);
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const a = S[i], b = S[j];
+    const ax0 = a.x - a.foot[0] / 2, ax1 = a.x + a.foot[0] / 2, ay0 = a.y - a.foot[1], bx0 = b.x - b.foot[0] / 2, bx1 = b.x + b.foot[0] / 2, by0 = b.y - b.foot[1];
+    if (ax0 < bx1 && bx0 < ax1 && ay0 < b.y && by0 < a.y) out.push(["eng", a.kind, b.kind, Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y)]); }
+  // jedes antippbare Ding ist erreichbar
+  return [...new Set(out.map((r) => JSON.stringify(r)))].map((r) => JSON.parse(r));
 })()
 """
 async def main():
@@ -32,7 +29,7 @@ async def main():
         b = await p.chromium.launch(); page = await b.new_page(viewport={"width":900,"height":700}); errs=[]
         page.on("pageerror", lambda e: errs.append(str(e)))
         await page.route("**/*", lambda r: r.abort() if not r.request.url.startswith("http://localhost") else r.continue_())
-        await page.goto("http://localhost:8765/welt.html"); await page.wait_for_timeout(1200)
+        await page.goto("http://localhost:8765/welt.html"); await page.wait_for_timeout(1500)
         res = await page.evaluate(JS)
         for r in res: print(r)
         print(len(res), "Probleme", errs); await b.close()

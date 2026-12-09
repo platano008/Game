@@ -198,6 +198,20 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .sp.critter .pxs.mov{display:none}.sp.critter.moving .pxs.mov{display:block}.sp.critter.moving .pxs.still{display:none}
 .sp.critter .pxs.still + .pxs.mov{position:absolute;left:0;top:0}
 .ibed.hint > .pxs{animation:bedhint 1.3s ease-in-out infinite}
-.wpet .pet.pix{width:128px;height:112px}
+.wpet .pet.pix{width:160px;height:136px}
 .pxs canvas.crown{transform-origin:50% 70%}
 .sp > .pxs.tree,.sp > .pxs.bush,.sp > .pxs.flower{transform-origin:50% 100%}
+
+/* ---------- 2D-Pixelwelt ---------- */
+.sp.px{transform:none}
+.sp.px > canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.sp.px.flipx > canvas{transform:scaleX(-1)}
+.sp.px > canvas.crown{transform-origin:50% 75%}
+.sp.px > canvas.pxwin{opacity:var(--night);transition:opacity 1s}
+.sp.critter{transition:none}
+.sp.px.ibed.hint > canvas{animation:bedhint 1.3s ease-in-out infinite}
+.bfly.px{width:18px;height:14px}
+.bfly.px canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated}
+.bfly.px.flip canvas{transform:scaleX(-1)}
+.sp.duck,.sp.sail{transition:left 4s ease-in-out,top 4s ease-in-out}
+.sp.px .thirst{position:absolute;width:30px;height:36px;z-index:2}.sp.px .thirst svg{width:100%;height:100%;display:block}.sp.px .pbar{position:absolute;height:8px;z-index:2}
