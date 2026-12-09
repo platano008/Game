@@ -57,7 +57,7 @@
 .wpet .pet{width:72px;height:79px;pointer-events:auto}
 .wpet .me-tag{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#29201b;color:#eeb6b7;font:700 11px/1 var(--mono);padding:4px 7px;border-radius:7px;white-space:nowrap}
 .wpet .pet-say{white-space:nowrap;bottom:calc(100% + 24px);font-size:12px;line-height:1.3;padding:7px 10px;text-align:center;z-index:5}
-.wpet .pet.a-fish .p-pond,.wpet .pet.a-camp .p-camp{display:none!important}
+.wpet .pet .f-pond,.wpet .pet .f-camp{display:none!important}
 .wpet .tool{position:absolute;width:44px;left:62%;top:28%;pointer-events:none}
 .wpet .tool svg{width:100%;overflow:visible}
 .wpet .tool .tilt{transform-origin:40% 60%;animation:pour 1.2s ease-in-out forwards}
