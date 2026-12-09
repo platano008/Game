@@ -13,7 +13,7 @@
 
   // ---------- Figuren (Farben nach Vorlage) ----------
   const C = {
-    hoppel: { fur: "#fffaf6", shade: "#ece0da", inner: "#f6b3c0", body: "#fffaf6", sleeve: "#f5b6c4", fore: "#fffaf6", leg: "#fffaf6", shoe: "#f29db2", eye: [12.5, 45], my: 54, nose: "#f19aab", ears: "bunny", prop: "carrot", puff: true },
+    hoppel: { fur: "#fffaf6", shade: "#ece0da", inner: "#f6b3c0", body: "#fffaf6", sleeve: "#f5b6c4", arm: "#fffaf6", fore: "#fffaf6", leg: "#fffaf6", shoe: "#f29db2", eye: [12.5, 45], my: 54, nose: "#f19aab", ears: "bunny", prop: "carrot", puff: true },
     kruemel: { fur: "#f2c991", shade: "#e2b47a", inner: "#f3c3ad", muzzle: "#fbe8cc", body: "#f2c991", sleeve: "#f2c991", fore: "#f2c991", leg: "#f2c991", eye: [12, 44.5], my: 54.5, nose: "#5a3a2c", ears: "bear", prop: "cookie", prop2: "cookie" },
     brummi: { fur: "#b98b61", shade: "#a47650", inner: "#e4c39e", muzzle: "#ecd3b3", body: "#efe2cc", sleeve: "#fbfaf6", fore: "#fbfaf6", leg: "#9b7454", shoe: "#6e4c36", eye: [11.5, 44.5], my: 54.5, nose: "#4a3428", ears: "bear", prop: "clip", prop2: "flask" },
     flocke: { fur: "#3f5e8f", shade: "#33507c", body: "#3f5e8f", sleeve: "#3f5e8f", fore: "#3f5e8f", leg: "#3f5e8f", feet: "#f3a24c", eye: [10.5, 44.5], my: 54, ears: "none", beak: "#f3a24c", prop: "mug", flipper: true },
@@ -187,24 +187,18 @@
     return s;
   }
   // ---------- Arme & Beine ----------
-  function armF(c, side, prp) {
-    const L = side === "L", sx = L ? 37.2 : 62.8, x0 = sx - 4.2;
-    const upper = c.flipper ? `<path d="M${sx - 4.6} 65 Q${sx - 5} 72 ${sx - 3.6} 78.6 L${sx + 3.6} 78.6 Q${sx + 4.4} 71 ${sx + 4} 65Z" fill="${c.sleeve}" ${S}/>` : `<rect x="${x0}" y="64.6" width="8.4" height="13.6" rx="4.2" fill="${c.sleeve}" ${S}/>`;
-    const cuff = c.ears === "sheep" ? `<rect x="${sx - 4}" y="73.4" width="8" height="3" rx="1.4" fill="#c48f96" ${S2}/>` : "";
-    const fore = c.flipper ? `<path d="M${sx - 3.8} 74 L${sx + 3.8} 74 Q${sx + 3.4} 86 ${sx} 90 Q${sx - 3.6} 86 ${sx - 3.8} 74Z" fill="${c.sleeve}" ${S}/>`
-      : `<rect x="${sx - 3.8}" y="73.4" width="7.6" height="11.6" rx="3.8" fill="${c.fore}" ${S}/>${cuff}<circle cx="${sx}" cy="85.6" r="4.4" fill="${c.ears === "sheep" ? c.fur : c.fur}" ${S}/>${c.stripe ? `<path d="M${sx - 3.4} 78 h6.8" stroke="${c.stripe}" stroke-width="1.8"/>` : ""}`;
-    const pr = prp ? F("prop", prop(prp, sx, 87.4, "f")) : "";
-    return B("arm" + side, sx, 67.6, upper + B("fore" + side, sx, 75.6, fore + pr));
+  // Arme als ein weicher Schlauch: Schulter → Ellbogen → Pfote, ohne Trennstriche
+  const UP = 10, LO = 11;
+  function armRig(c, name, sx, sy, prp, extra, shade) {
+    const w = c.flipper ? 8.8 : 7.8, col = c.arm || c.sleeve, paw = c.flipper ? null : c.fur;
+    const pawC = paw && paw !== col ? `<circle r="${(w / 2).toFixed(2)}" fill="${paw}"/>` : "";
+    return `<g class="r-arm" data-n="${name}" data-s="${sx},${sy}" ${shade ? `style="filter:brightness(.9)"` : ""}><path class="r-o" fill="none" stroke="${LN}" stroke-width="${w + 2.8}" stroke-linecap="round" stroke-linejoin="round"/><path class="r-f" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><g class="r-h">${pawC}${prp ? F("prop", prop(prp, 0, 1.8, "f")) : ""}${extra || ""}</g></g>`;
   }
+  const armF = (c, side, prp) => armRig(c, side, side === "L" ? 37.6 : 62.4, 67.4, prp);
   function armS(c, which, prp) {
-    const sx = 50, shade = which === "B";
-    const fill = (col) => (shade ? `style="filter:brightness(.88)"` : "");
-    const upper = c.flipper ? `<path d="M45.6 65 Q45 72 46.4 78.6 L53.6 78.6 Q55 71 54.4 65Z" fill="${c.sleeve}" ${S} ${fill()}/>` : `<rect x="45.8" y="64.6" width="8.4" height="13.6" rx="4.2" fill="${c.sleeve}" ${S} ${fill()}/>`;
-    const fore = c.flipper ? `<path d="M46.2 74 L53.8 74 Q53.4 86 50 90 Q46.4 86 46.2 74Z" fill="${c.sleeve}" ${S} ${fill()}/>` : `<rect x="46.2" y="73.4" width="7.6" height="11.6" rx="3.8" fill="${c.fore}" ${S} ${fill()}/><circle cx="50" cy="85.6" r="4.4" fill="${c.fur}" ${S} ${fill()}/>`;
-    const pr = prp ? F("prop", prop(prp, 50, 87.4, "s")) : "";
-    const extra = which === "F" ? F("rod", `<path d="M50 86 L101 122" stroke="${LN}" stroke-width="3.4" stroke-linecap="round"/><path d="M50 86 L101 122" stroke="#a16854" stroke-width="1.8" stroke-linecap="round"/><path d="M50 86 L57.4 91.2" stroke="${LN}" stroke-width="4.4" stroke-linecap="round"/><circle cx="55" cy="89.6" r="2.4" fill="#d9cfae" ${S1}/>`)
-      + F("stick", `<path d="M50 86 L71.3 124.5" stroke="${LN}" stroke-width="3" stroke-linecap="round"/><path d="M50 86 L71.3 124.5" stroke="#b9806a" stroke-width="1.4" stroke-linecap="round"/><g transform="rotate(61 71.3 124.5)">${F("mm", `<rect x="67.7" y="121.1" width="8.6" height="6.8" rx="2.6" fill="#fffaf0" ${S1}/>`)}</g>`) : "";
-    return B("arm" + which, sx, 67.6, upper + B("fore" + which, sx, 75.6, fore + pr + extra));
+    const extra = which === "F" ? F("rod", `<path d="M0 0 L51 36" stroke="${LN}" stroke-width="3.4" stroke-linecap="round"/><path d="M0 0 L51 36" stroke="#a16854" stroke-width="1.8" stroke-linecap="round"/><path d="M0 0 L7.4 5.2" stroke="${LN}" stroke-width="4.4" stroke-linecap="round"/><circle cx="5" cy="3.6" r="2.4" fill="#d9cfae" ${S1}/>`)
+      + F("stick", `<path d="M0 0 L21.3 38.5" stroke="${LN}" stroke-width="3" stroke-linecap="round"/><path d="M0 0 L21.3 38.5" stroke="#b9806a" stroke-width="1.4" stroke-linecap="round"/><g transform="rotate(61 21.3 38.5)">${F("mm", `<rect x="17" y="35.1" width="8.6" height="6.8" rx="2.6" fill="#fffaf0" ${S1}/>`)}</g>`) : "";
+    return armRig(c, which, 50, 67.4, prp, extra, which === "B");
   }
   function legF(c, side) {
     const L = side === "L", x = L ? 43 : 57;
@@ -304,13 +298,12 @@
   const SPRING = { earL: [150, 11], earR: [150, 11], earR2: [120, 8], earF: [150, 11], earB: [150, 11], tail1: [70, 7], tail2: [80, 7], tail3: [90, 7], hat: [140, 10], bag: [90, 6], scarf: [90, 6], bell: [120, 6] };
   const SEC = Object.keys(SPRING);
   // Hand zum Mund (vorne, linke Hand von uns aus)
-  const toMouth = (p, k) => { p.armL.r = mix(p.armL.r, -152, k); p.foreL.r = mix(p.foreL.r, 40, k); };
-  const toMouthR = (p, k) => { p.armR.r = mix(p.armR.r, 152, k); p.foreR.r = mix(p.foreR.r, -40, k); };
+  const toMouth = (p, k) => { p.armL.r = mix(p.armL.r, -140, k); p.foreL.r = mix(p.foreL.r, 30, k); };
   function signature(id, p, k, T) {
     const e = env(k, 0, 1, 0.22), chew = e > 0.8 ? (sn(T * 18) > 0 ? "chew" : "smile") : "smile";
     if (id === "hoppel" || id === "kruemel" || id === "mieze" || id === "flocke") { toMouth(p, e); p.head.r += 4 * e; p.face.eyes = e > 0.7 ? "eh" : "eyes"; p.face.mouth = id === "flocke" ? "smile" : chew; if (id === "kruemel" && e > 0.7) p.fx.crumbs = (T * 1.4) % 1; if (id === "mieze") p.tail1.r = 14 * sn(T * 6) * e; if (id === "flocke") p.fx.steam = 1; p.ears = -6 * e; }
     if (id === "woelkchen") { toMouth(p, e); p.foreL.r -= 8 * e; p.face.eyes = e > 0.6 ? "ec" : "eyes"; p.head.r -= 5 * e; if (e > 0.8) p.fx.h1 = (k - 0.4) * 1.6; }
-    if (id === "brummi") { const e1 = env(k, 0, 0.45, 0.15), e2 = env(k, 0.45, 1, 0.18); p.armR.r = mix(p.armR.r, 158, e1); p.foreR.r = mix(p.foreR.r, -54, e1); p.head.r -= 3 * e1; p.armL.r = mix(p.armL.r, -28, e2); p.foreL.r = mix(p.foreL.r, -70, e2); p.head.r += 9 * e2; p.head.y += 1.6 * e2; p.look = [-1.2 * e2, 2 * e2]; p.fx.bub = e2; }
+    if (id === "brummi") { const e1 = env(k, 0, 0.45, 0.15), e2 = env(k, 0.45, 1, 0.18); p.armR.r = mix(p.armR.r, -100, e1); p.foreR.r = mix(p.foreR.r, -40, e1); p.head.r += 5 * e1; p.look = [2 * e1, -0.6 * e1]; p.armL.r = mix(p.armL.r, -28, e2); p.foreL.r = mix(p.foreL.r, -70, e2); p.head.r += 9 * e2; p.head.y += 1.6 * e2; p.look = [-1.2 * e2, 2 * e2]; p.fx.bub = e2; }
   }
   function pose(a, t, T, id, c, R) {
     const p = Object.assign({ all: { x: 0, y: 0, r: 0, sx: 1, sy: 1 }, hips: {}, torso: { r: 0, y: 0 }, head: { r: 0, x: 0, y: 0 }, legL: { r: 0, y: 0 }, legR: { r: 0, y: 0 }, legF: { r: 0, y: 0 }, legB: { r: 0, y: 0 }, armF: { r: 0 }, foreF: { r: -24 }, armB: { r: 0 }, foreB: { r: -10 }, tail1: { r: 0 } }, BASE(c));
@@ -339,7 +332,7 @@
       p.tail1.r = 12 * s;
     }
     else if (a === "wave") {
-      breathe(0.6); p.armR.r = -128 + 5 * sn(PI2 * t * 0.8); p.foreR.r = -30 + 26 * sn(PI2 * t * 2.3); p.head.r = -6 + 2 * sn(PI2 * t * 1.1); p.torso.r = -2 + 1.6 * sn(PI2 * t * 1.15);
+      breathe(0.6); p.armR.r = -88 + 4 * sn(PI2 * t * 0.8); p.foreR.r = -34 + 26 * sn(PI2 * t * 2.3); p.head.r = -6 + 2 * sn(PI2 * t * 1.1); p.torso.r = -2 + 1.6 * sn(PI2 * t * 1.15);
       p.face.eyes = (t % 1.8) < 1 ? "eh" : "eyes"; p.face.mouth = "open"; p.ears = 4 * sn(PI2 * t * 2.3);
     }
     else if (a === "cheer" || a === "hop") {
@@ -347,21 +340,21 @@
       p.all.y = -(a === "cheer" ? 10 : 8) * h; const land = ph < 0.12 || ph > 0.9;
       p.all.sy = land ? 0.9 : 1 + 0.06 * h; p.all.sx = land ? 1.08 : 1 - 0.04 * h;
       p.legL.r = -14 * h; p.legR.r = 14 * h; p.legL.y = -1.6 * h; p.legR.y = -1.6 * h;
-      if (a === "cheer") { p.armL.r = 118 + 8 * sn(PI2 * t * 2.4); p.armR.r = -118 - 8 * sn(PI2 * t * 2.4); p.foreL.r = 34 + 10 * sn(PI2 * t * 4.8); p.foreR.r = -34 - 10 * sn(PI2 * t * 4.8); p.face.eyes = "eh"; p.face.mouth = "open";
+      if (a === "cheer") { p.armL.r = 94 + 8 * sn(PI2 * t * 2.4); p.armR.r = -94 - 8 * sn(PI2 * t * 2.4); p.foreL.r = 26 + 12 * sn(PI2 * t * 4.8); p.foreR.r = -26 - 12 * sn(PI2 * t * 4.8); p.face.eyes = "eh"; p.face.mouth = "open";
         ["sp1", "sp2", "sp3", "sp4"].forEach((k, i) => (p.fx[k] = ((t * 1.3 + i * 0.25) % 1))); }
       else { p.armL.r = 50 + 20 * h; p.armR.r = -50 - 20 * h; p.foreL.r = -10; p.foreR.r = 10; p.face.mouth = h > 0.4 ? "open" : "smile"; }
       p.head.y = 1.6 * h; p.ears = -10 * (land ? 1 : -0.4);
     }
     else if (a === "cry") {
       p.all.x = 0.7 * sn(PI2 * t * 7); p.head.r = -4 + 3 * sn(PI2 * t * 0.8); p.head.y = 1.4; p.props = false;
-      p.armL.r = -150 + 6 * sn(PI2 * t * 3); p.foreL.r = 52 + 8 * sn(PI2 * t * 3); p.armR.r = 150 - 6 * sn(PI2 * t * 3 + 1); p.foreR.r = -52 - 8 * sn(PI2 * t * 3 + 1);
+      p.armL.r = 8 + 4 * sn(PI2 * t * 3); p.foreL.r = -70 + 6 * sn(PI2 * t * 3); p.armR.r = -8 - 4 * sn(PI2 * t * 3 + 1); p.foreR.r = 70 - 6 * sn(PI2 * t * 3 + 1); p.torso.r = 1.4 * sn(PI2 * t * 3);
       p.face.eyes = "ex"; p.face.mouth = (t % 0.9) < 0.5 ? "o" : "sad"; p.ears = -18;
       [0, 1, 2].forEach((k) => { p.fx["tl" + k] = (t * 1.3 + k / 3) % 1; p.fx["tr" + k] = (t * 1.3 + k / 3 + 0.15) % 1; });
     }
     else if (a === "dance") {
       const s = sn(PI2 * t / 1.2), q = sn(PI2 * t / 0.6);
       p.all.x = 3.6 * s; p.all.y = -2.6 * Math.abs(q); p.torso.r = 7 * s; p.head.r = -9 * s;
-      p.armL.r = 78 + 38 * s; p.armR.r = -78 + 38 * s; p.foreL.r = 20 + 16 * s; p.foreR.r = -20 + 16 * s;
+      p.armL.r = 60 + 30 * s; p.armR.r = -60 + 30 * s; p.foreL.r = 20 + 14 * s; p.foreR.r = -20 + 14 * s;
       p.legL.y = -3 * Math.max(0, s); p.legR.y = -3 * Math.max(0, -s); p.legL.r = 8 * Math.max(0, s); p.legR.r = -8 * Math.max(0, -s);
       p.face.eyes = "eh"; p.face.mouth = "open"; p.fx.n1 = (t * 0.7) % 1; p.fx.n2 = (t * 0.7 + 0.5) % 1; p.tail1.r = 16 * s;
     }
@@ -375,14 +368,14 @@
     }
     else if (a === "yawn") {
       const up = env(t, 0, 2, 0.7), rub = env(t, 2, 3, 0.25);
-      p.armL.r = mix(14, 122, up); p.armR.r = mix(-14, -122, up); p.foreL.r = mix(-34, 30, up); p.foreR.r = mix(8, -30, up);
+      p.armL.r = mix(14, 92, up); p.armR.r = mix(-14, -92, up); p.foreL.r = mix(-34, 8, up); p.foreR.r = mix(8, -8, up);
       p.all.sy = 1 + 0.05 * up; p.all.sx = 1 - 0.03 * up; p.head.r = -5 * up; p.props = up < 0.3 && rub < 0.3;
-      if (rub > 0) { p.armR.r = mix(p.armR.r, 150, rub); p.foreR.r = mix(p.foreR.r, -50 + 10 * sn(PI2 * t * 5), rub); }
+      if (rub > 0) { p.all.y += 0.8 * rub; p.head.r += 4 * rub; p.armL.r -= 6 * rub; p.armR.r += 6 * rub; }
       p.face.eyes = up > 0.4 || rub > 0.3 ? "ec" : "eyes"; p.face.mouth = up > 0.25 ? "o" : "smile"; p.ears = -12 * up;
     }
     else if (a === "think") {
       const k = sm(seg(t, 0, 0.5)); breathe(0.6);
-      p.armR.r = mix(-14, 140, k); p.foreR.r = mix(8, -64, k); p.head.r = 8 * k + 1.5 * sn(PI2 * t / 1.6); p.look = [1.4 * k, -2 * k];
+      p.armR.r = mix(-14, 112, k); p.foreR.r = mix(8, -78, k); p.head.r = 8 * k + 1.5 * sn(PI2 * t / 1.6); p.look = [1.4 * k, -2 * k];
       p.face.mouth = "chew"; p.fx.q = k > 0.8 ? 1 : 0; p.legR.r = -6 * Math.max(0, sn(PI2 * t * 1.6)) * k; p.legR.y = -1.2 * Math.max(0, sn(PI2 * t * 1.6)) * k;
     }
     else if (a === "look") {
@@ -398,7 +391,7 @@
       const look = sm(seg(t, 0, 0.6)), open = seg(t, 2.2, 2.8), joy = sm(seg(t, 3, 3.4)); p.props = false; p.fx.gift = 1; p.fx.lid = open; p.fx.prize = seg(t, 2.3, 3.4);
       p.head.r = 6 * look * (1 - joy); p.head.y = 2.6 * look * (1 - joy); p.look = [0, 2.4 * look * (1 - joy)];
       const shake = t > 0.8 && t < 2.2 ? sn(PI2 * t * 6) : 0; p.armL.r = mix(14, -30, look) + 4 * shake; p.foreL.r = mix(-34, -40, look); p.armR.r = mix(-14, 30, look) - 4 * shake; p.foreR.r = mix(8, 40, look);
-      if (joy > 0) { const h = sn(Math.PI * (((t - 3) % 0.8) / 0.8)); p.all.y = -7 * h * joy; p.armL.r = mix(p.armL.r, 118, joy); p.armR.r = mix(p.armR.r, -118, joy); p.foreL.r = mix(p.foreL.r, 34, joy); p.foreR.r = mix(p.foreR.r, -34, joy); p.face.eyes = "eh"; p.face.mouth = "open"; }
+      if (joy > 0) { const h = sn(Math.PI * (((t - 3) % 0.8) / 0.8)); p.all.y = -7 * h * joy; p.armL.r = mix(p.armL.r, 94, joy); p.armR.r = mix(p.armR.r, -94, joy); p.foreL.r = mix(p.foreL.r, 26, joy); p.foreR.r = mix(p.foreR.r, -26, joy); p.face.eyes = "eh"; p.face.mouth = "open"; }
       else p.face.mouth = t > 2.2 ? "o" : "smile";
     }
     else if (a === "fish") {
@@ -430,6 +423,7 @@
     const r = { svg, b: {}, f: {}, sp: {}, last: {}, view: svg.dataset.v || "front", blinkAt: 1 + Math.random() * 3, blink: 0, look: [0, 0], vy: 0, py: 0, hr: 0 };
     svg.querySelectorAll("[class^='b-']").forEach((g) => { const n = g.getAttribute("class").slice(2), [px, py] = g.dataset.p.split(",").map(Number); r.b[n] = { g, px, py }; });
     svg.querySelectorAll("[class^='f-']").forEach((g) => { const n = g.getAttribute("class").split(" ")[0].slice(2); (r.f[n] = r.f[n] || []).push(g); });
+    r.arms = [...svg.querySelectorAll('.r-arm')].map((g) => { const [sx, sy] = g.dataset.s.split(',').map(Number); return { n: g.dataset.n, sx, sy, o: g.querySelector('.r-o'), f: g.querySelector('.r-f'), h: g.querySelector('.r-h'), H: [sx, sy + 20], sum: 0 }; });
     el._rig = r; return r;
   }
   const show = (r, name, on) => { const gs = r.f[name]; if (!gs) return; const v = on ? "" : "none"; gs.forEach((g) => { if (g.style.display !== v) g.style.display = v; }); };
@@ -465,6 +459,14 @@
       if (sx !== 1 || sy !== 1) s += ` translate(${bb.px} ${bb.py}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(${-bb.px} ${-bb.py})`;
       setT(bb.g, s);
     }
+    for (const A of r.arms) {
+      const a = (p["arm" + A.n] || {}).r || 0, f = (p["fore" + A.n] || {}).r || 0, R = Math.PI / 180;
+      const E = [A.sx - UP * Math.sin(a * R), A.sy + UP * Math.cos(a * R)], H = [E[0] - LO * Math.sin((a + f) * R), E[1] + LO * Math.cos((a + f) * R)];
+      const C = [1.5 * E[0] - (A.sx + H[0]) / 4, 1.5 * E[1] - (A.sy + H[1]) / 4];
+      const d = `M${A.sx} ${A.sy} Q${C[0].toFixed(2)} ${C[1].toFixed(2)} ${H[0].toFixed(2)} ${H[1].toFixed(2)}`;
+      if (A.d !== d) { A.o.setAttribute("d", d); A.f.setAttribute("d", d); A.d = d; }
+      setT(A.h, `translate(${H[0].toFixed(2)} ${H[1].toFixed(2)}) rotate(${(a + f).toFixed(2)})`); A.H = H; A.sum = a + f;
+    }
     // Gesicht: Blinzeln, Blick, Ausdruck
     const eyes = p.face.eyes;
     ["eyes", "eh", "ec", "ex"].forEach((k) => show(r, k, k === eyes));
@@ -499,7 +501,7 @@
       if (p.fx.rod) {
         // Spitze der Angel durch die Knochenkette rechnen
         const rot = (pt, deg, px, py) => { const a = (deg * Math.PI) / 180, x = pt[0] - px, y = pt[1] - py; return [px + x * Math.cos(a) - y * Math.sin(a), py + x * Math.sin(a) + y * Math.cos(a)]; };
-        let tip = [101, 122]; tip = rot(tip, p.foreF.r, 50, 75.6); tip = rot(tip, p.armF.r, 50, 67.6); tip = rot(tip, p.torso.r || 0, 50, 90);
+        const AF = r.arms.find((q) => q.n === 'F'); let tip = rot([AF.H[0] + 51, AF.H[1] + 36], AF.sum, AF.H[0], AF.H[1]); tip = rot(tip, p.torso.r || 0, 50, 90);
         tip = [50 + (tip[0] - 50) * p.all.sx + (p.all.x || 0), 99 + (tip[1] - 99) * p.all.sy + p.all.y];
         const tt = p.fx.bobT || 0, inW = tt > 0.75, bite = tt > 5.2 && tt < 5.6;
         let bx = 118, by = 96 + (inW ? 0.8 * sn(tt * 3) : 0) + (bite ? 3 : 0);
