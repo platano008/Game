@@ -693,56 +693,99 @@
   setTimeout(gust, 2500);
 
   // ---------- Kamera & Eingabe ----------
+  // Kamera folgt immer dem Begleiter. Rauszoomen geht (zwei Finger / Mausrad), danach zoomt sie von selbst wieder rein.
   const vw = () => view.clientWidth, vh = () => view.clientHeight;
-  let S = 1; const cam = { x: P.x, y: P.y - 40 };
-  function scale() { S = clamp(Math.min(vw() / 1100, vh() / 780), vw() < 700 ? 0.72 : 0.55, 1.25); }
+  let S = 1, BASE = 1, Z = 1, zBackT = 0; const cam = { x: P.x, y: P.y - 40 };
+  const vel = { x: 0, y: 0 };
+  function scale() { BASE = clamp(Math.min(vw() / 720, vh() / 520), 0.95, 1.9); S = BASE * Z; }
   function clampCam() {
-    const hw = vw() / S / 2, hh = vh() / S / 2, x = cam.x, y = cam.y;
+    const hw = vw() / S / 2, hh = vh() / S / 2;
     cam.x = clamp(cam.x, Math.min(hw, W / 2), Math.max(W - hw, W / 2)); cam.y = clamp(cam.y, Math.min(hh, H / 2), Math.max(H - hh, H / 2));
-    if (cam.x !== x) vel.x = 0; if (cam.y !== y) vel.y = 0;
   }
   function applyCam() {
     clampCam();
-    world.style.transform = `translate3d(${Math.round(vw() / 2 - cam.x * S)}px, ${Math.round(vh() / 2 - cam.y * S)}px, 0) scale(${S})`;
+    world.style.transform = `translate3d(${Math.round(vw() / 2 - cam.x * S)}px, ${Math.round(vh() / 2 - cam.y * S)}px, 0) scale(${S.toFixed(4)})`;
   }
+  function setZoom(z) { Z = clamp(z, 0.38, 1.35); zBackT = 1.3; scale(); }
   scale(); addEventListener("resize", () => { scale(); applyCam(); });
-  let down = null; const vel = { x: 0, y: 0 }; let samples = [];
-  view.addEventListener("pointerdown", (e) => { vel.x = vel.y = 0; samples = [[performance.now(), e.clientX, e.clientY]]; down = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false, id: e.pointerId }; });
-  view.addEventListener("pointermove", (e) => {
-    if (!down || e.pointerId !== down.id) return;
-    const dx = e.clientX - down.x, dy = e.clientY - down.y;
-    if (!down.moved && Math.hypot(dx, dy) > 10) { down.moved = true; view.classList.add("drag"); try { view.setPointerCapture(e.pointerId); } catch (_) {} }
-    if (down.moved) { manualCam = true; camGoal = null; cam.x = down.cx - dx / S; cam.y = down.cy - dy / S; clampCam(); }
-    const now = performance.now(); samples.push([now, e.clientX, e.clientY]); while (samples.length > 2 && now - samples[0][0] > 90) samples.shift();
+  const ptrs = new Map(); let down = null, pinch = null;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  view.addEventListener("pointerdown", (e) => {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; pinch = { d: dist(a, b) || 1, z: Z }; down = null; }
+    else down = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
   });
-  view.addEventListener("pointerup", (e) => {
-    if (!down) return; const d = down; down = null; view.classList.remove("drag");
-    if (d.moved) {
-      const now = performance.now(), a = samples[0], dt = (now - a[0]) / 1000;
-      if (dt > 0.008 && now - samples[samples.length - 1][0] < 60) { vel.x = -(e.clientX - a[1]) / dt / S; vel.y = -(e.clientY - a[2]) / dt / S; const sp = Math.hypot(vel.x, vel.y), mx = 2600; if (sp > mx) { vel.x *= mx / sp; vel.y *= mx / sp; } }
-      return;
-    }
+  view.addEventListener("pointermove", (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) { const [a, b] = [...ptrs.values()]; setZoom(pinch.z * dist(a, b) / pinch.d); return; }
+    if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true;
+  });
+  function endPtr(e, cancel) {
+    ptrs.delete(e.pointerId);
+    if (pinch) { if (ptrs.size < 2) { pinch = null; down = null; } return; }
+    if (!down || down.id !== e.pointerId) return; const d = down; down = null;
+    if (cancel || d.moved) return;
     if (e.target.closest(".pet")) return;
     const sp = e.target.closest(".sp.tap");
     if (sp) { const o = E[+sp.dataset.i]; if (o && o.tap) { o.tap(); return; } }
     const r = view.getBoundingClientRect(), wx = cam.x + (e.clientX - r.left - vw() / 2) / S, wy = cam.y + (e.clientY - r.top - vh() / 2) / S;
     const m = document.createElement("div"); m.className = "tapmark"; m.style.left = wx + "px"; m.style.top = wy + "px"; fx.appendChild(m); setTimeout(() => m.remove(), 650);
     goTo(wx, wy);
+  }
+  view.addEventListener("pointerup", (e) => endPtr(e));
+  view.addEventListener("pointercancel", (e) => endPtr(e, true));
+  view.addEventListener("wheel", (e) => { e.preventDefault(); setZoom(Z * Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
+  ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
+
+  // Steuerkreuz & Pfeiltasten
+  const keys = { up: 0, down: 0, left: 0, right: 0 };
+  const KEYMAP = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right" };
+  const sheetOpen = () => bg.classList.contains("open");
+  addEventListener("keydown", (e) => {
+    if (sheetOpen()) return;
+    if (KEYMAP[e.key]) { keys[KEYMAP[e.key]] = 1; e.preventDefault(); }
+    else if ((e.key === " " || e.key === "Enter" || e.key === "e") && !e.repeat) { e.preventDefault(); act(); }
   });
-  view.addEventListener("pointercancel", () => { down = null; view.classList.remove("drag"); });
-  $("findIcon").innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="7" fill="none" stroke="${LN}" stroke-width="2.2"/><circle cx="12" cy="12" r="2.6" fill="#eeb6b7" stroke="${LN}" stroke-width="1.4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="${LN}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
-  $("findBtn").onclick = () => { manualCam = false; camGoal = null; };
+  addEventListener("keyup", (e) => { if (KEYMAP[e.key]) keys[KEYMAP[e.key]] = 0; });
+  addEventListener("blur", () => Object.keys(keys).forEach((k) => (keys[k] = 0)));
+  document.querySelectorAll("#dpad [data-k]").forEach((btn) => {
+    const k = btn.dataset.k, on = (e) => { e.preventDefault(); keys[k] = 1; btn.classList.add("on"); try { btn.setPointerCapture(e.pointerId); } catch (_) {} }, off = () => { keys[k] = 0; btn.classList.remove("on"); };
+    btn.addEventListener("pointerdown", on); btn.addEventListener("pointerup", off); btn.addEventListener("pointercancel", off); btn.addEventListener("lostpointercapture", off);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
+  // Anfassen: nächstes Ding in Reichweite benutzen
+  function act() {
+    let best = null, bd = 140;
+    for (const o of E) { if (!o.tap || o.hidden || !o.el || o.el.classList.contains("off")) continue; const p = o.gc || [o.x, o.y], d = Math.hypot(p[0] - P.x, (p[1] - P.y) * 1.3); if (d < bd) { bd = d; best = o; } }
+    if (best) best.tap(); else { anim(pick(["look", "hop", "think"])); say(pick(["Hier ist nichts …", "Hm?", "🤔"]), 1400); hold(1400); }
+  }
+  $("actBtn").addEventListener("click", act);
+  let keyWalk = false;
+  function moveByKeys(dt) {
+    const dx = keys.right - keys.left, dy = keys.down - keys.up;
+    if (!dx && !dy) { if (keyWalk) { keyWalk = false; anim("idle"); } return false; }
+    if (P.path.length || P.busy || !keyWalk) { P.path = []; P.then = null; P.gen++; P.busy = false; clearTimeout(holdT); $("tool").innerHTML = ""; }
+    const len = Math.hypot(dx, dy), sp = 140 * dt, nx = P.x + (dx / len) * sp, ny = P.y + (dy / len) * sp;
+    const ok = (x, y) => { const [cx, cy] = cellOf(x, y); return free(cx, cy); };
+    if (ok(nx, ny)) { P.x = nx; P.y = ny; } else if (dx && ok(nx, P.y)) P.x = nx; else if (dy && ok(P.x, ny)) P.y = ny;
+    const a = Math.abs(dx) >= Math.abs(dy) ? "walk" : dy > 0 ? "walkdown" : "walkup";
+    anim(a, a === "walk" && dx < 0); keyWalk = true; placePet();
+    if ((P.dust -= dt) <= 0 && !reduce) { P.dust = 0.32; const u = document.createElement("div"); u.className = "dust"; u.style.left = P.x + rnd(-8, 8) + "px"; u.style.top = P.y - 2 + "px"; fx.appendChild(u); setTimeout(() => u.remove(), 750); }
+    return true;
+  }
 
   // ---------- Takt ----------
   let last = performance.now(), saveIn = 4;
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (!document.hidden) {
-      stepPet(dt);
-      // Kamera
-      if (manualCam && !down && (vel.x || vel.y)) { cam.x += vel.x * dt; cam.y += vel.y * dt; const k = Math.exp(-dt * 3.2); vel.x *= k; vel.y *= k; if (Math.hypot(vel.x, vel.y) < 8) vel.x = vel.y = 0; }
-      const tgt = camGoal || (!manualCam ? { x: P.x, y: P.y - 40 } : null);
-      if (tgt) { const k = Math.min(1, dt * (camGoal ? 2.2 : 3.2)); cam.x += (tgt.x - cam.x) * k; cam.y += (tgt.y - cam.y) * k; }
+      if (!moveByKeys(dt)) stepPet(dt);
+      // Zoom kehrt von selbst zurück
+      if (zBackT > 0) zBackT -= dt; else if (Z !== 1 && !pinch) { Z += (1 - Z) * Math.min(1, dt * 2.6); if (Math.abs(1 - Z) < 0.003) Z = 1; scale(); }
+      // Kamera klebt am Begleiter (außer kurz bei Welt-Veränderungen)
+      const tgt = camGoal || { x: P.x, y: P.y - 40 };
+      const k = Math.min(1, dt * (camGoal ? 2.2 : 6)); cam.x += (tgt.x - cam.x) * k; cam.y += (tgt.y - cam.y) * k;
       applyCam();
       tick(dt);
     }

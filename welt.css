@@ -167,3 +167,16 @@ canvas.ground{pointer-events:none;display:block}
 @keyframes bedhint{50%{filter:drop-shadow(0 0 7px #f3a6b5) drop-shadow(0 0 2px #f3a6b5)}}
 .ibed .iplants.pop svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 .ibed .pbar{height:7px}
+
+/* Steuerung */
+.hud.ctrl{display:flex;align-items:flex-end;gap:.8rem;user-select:none;-webkit-user-select:none;touch-action:none}
+.dpad{display:grid;grid-template-columns:repeat(3,3.4rem);grid-template-rows:repeat(3,3.4rem);gap:.2rem}
+.dpad button{border:0;border-radius:1rem;background:var(--card);box-shadow:inset 0 0 0 2px var(--ink),0 4px 0 var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;touch-action:none;-webkit-touch-callout:none}
+.dpad button svg{width:1.5rem;height:1.5rem;fill:var(--ink)}
+.dpad button.on,.dpad button:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--ink),0 1px 0 var(--ink);background:var(--c2)}
+.dpad [data-k=up]{grid-column:2;grid-row:1}.dpad [data-k=left]{grid-column:1;grid-row:2}.dpad [data-k=right]{grid-column:3;grid-row:2}.dpad [data-k=down]{grid-column:2;grid-row:3}
+.act{width:4.2rem;height:4.2rem;border:0;border-radius:50%;background:var(--c2);box-shadow:inset 0 0 0 2px var(--ink),0 5px 0 var(--ink);display:grid;place-items:center;cursor:pointer;margin-bottom:.4rem;touch-action:manipulation}
+.act:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px var(--ink),0 1px 0 var(--ink)}
+.act svg{width:2.2rem;height:2.2rem}
+.hud.br{align-items:center}
+@media (max-width:600px){ .dpad{grid-template-columns:repeat(3,2.8rem);grid-template-rows:repeat(3,2.8rem)} .act{width:3.4rem;height:3.4rem} }
