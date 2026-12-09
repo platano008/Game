@@ -37,9 +37,41 @@
     TC.set(h, out); return out;
   }
   const TONE = (str) => { let o = SC.get(str); if (o == null) { o = str.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, toneHex); if (SC.size > 800) SC.clear(); SC.set(str, o); } return o; };
+  // Zeichenstil (siehe DESIGN.md): alle Umrisse gleich dick in Weltpixeln, Detaillinien dünner, heller und an den Enden offen,
+  // Umrisse mit kleinen Lücken wie von Hand gezeichnet
+  const LW = 2.0, LD = 1.35, LDC = "#8f6d58";
+  const hsh = (t) => { let h = 7; for (let i = 0; i < t.length; i += 3) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
+  function lineStyle(chunk, sc) {
+    return chunk.replace(/<(path|line|polygon|polyline|circle|ellipse|rect)\b([^>]*?)(\/?)>/g, (m, tag, at, sl) => {
+      const sm = at.match(/\sstroke="([^"]+)"/); if (!sm || sm[1] === "none" || /stroke-dasharray/.test(at)) return m;
+      const wm = at.match(/\sstroke-width="([\d.]+)"/), w = wm ? +wm[1] : 1, px = w * sc;
+      const open = tag === "line" || /\sfill="none"/.test(at), isLn = sm[1].toLowerCase() === LINE2;
+      let tw, extra = "";
+      if (isLn) {
+        if (px > 4.8 && tag !== "circle" && tag !== "ellipse") return m; // Unterlage für dicke Formen (Kreise der Baumkronen werden normal)
+        if (open || px < 1.45) { tw = LD; at = at.replace(sm[0], ` stroke="${LDC}"`); extra = ` pathLength="100" stroke-dasharray="86 14" stroke-dashoffset="-7"`; }
+        else { tw = LW; extra = ` pathLength="100" stroke-dasharray="57 1.6 39.8 1.6" stroke-dashoffset="${hsh(at) % 60}"`; }
+      } else { if (!open || px > 3.2) return m; tw = LD; }
+      const nw = ` stroke-width="${(tw / sc).toFixed(2)}"`;
+      at = wm ? at.replace(wm[0], nw) : at + nw;
+      return `<${tag}${at}${extra}${sl}>`;
+    });
+  }
+  const STC = new Map();
+  function STYLE(html, w) {
+    const key = w + "|" + html; let out = STC.get(key); if (out != null) return out;
+    let first = true;
+    out = TONE(html).split(/(?=<svg[\s>])/).map((ch) => {
+      if (!ch.startsWith("<svg")) return ch;
+      const vb = ch.match(/^<svg[^>]*viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/), sw = ch.match(/^<svg[^>]*width:\s*([\d.]+)px/);
+      const rw = sw ? +sw[1] : first ? w : null; first = false;
+      return lineStyle(ch, vb && rw ? rw / +vb[1] : 1);
+    }).join("");
+    if (STC.size > 600) STC.clear(); STC.set(key, out); return out;
+  }
   const GROW = { radieschen: 25, karotte: 35, tulpe: 40, erdbeere: 55, lavendel: 50, vergissmeinnicht: 60, sonnenblume: 70, kuerbis: 90 };
   const ICON = WS.ICON;
-  $("defs").innerHTML = TONE(WS.symbols);
+  $("defs").innerHTML = lineStyle(TONE(WS.symbols), 1);
   const DROP = `<svg viewBox="0 0 30 36"><path d="M15 3 C9 12 4 18 4 23 A11 11 0 0 0 26 23 C26 18 21 12 15 3Z" fill="#9fc3e8" stroke="${LN}" stroke-width="2" stroke-linejoin="round"/><path d="M9 23 q0 4 4 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></svg>`;
   const stageOf = (g) => (g >= 1 ? 4 : g >= 0.7 ? 3 : g >= 0.4 ? 2 : g >= 0.12 ? 1 : 0);
   document.documentElement.style.setProperty("--night", 0);
@@ -122,8 +154,9 @@
     if (o.tl) { el.style.left = o.tl[0] + "px"; el.style.top = o.tl[1] + "px"; } else { el.style.left = o.x + "px"; el.style.top = o.y + "px"; }
     el.style.width = o.w + "px";
     if (o.h) el.style.height = o.h + "px";
-    el.style.zIndex = o.z != null ? o.z : Math.round(o.y);
-    el.innerHTML = TONE(o.html());
+    el.style.zIndex = o.z != null ? o.z : o.dz != null ? o.dz : Math.round(o.y);
+    el.innerHTML = STYLE(o.html(), o.w);
+    if (!o.iso && !o.tl) { const vb = el.innerHTML.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)/); o.hh = vb ? (o.w * vb[2]) / vb[1] : o.w; }
     if (anim) { el.classList.remove(anim); void el.offsetWidth; el.classList.add(anim); setTimeout(() => el.classList.remove(anim), 800); }
   }
   const S0 = (kind, x, y, w, html, foot, extra) => add(Object.assign({ kind, x, y, w, html, foot }, extra || {}));
@@ -146,7 +179,7 @@
   }
   const bush = (x, y, k) => S0("bush", x, y, 96, () => WS.bush(false, k), [70, 20]);
   const rock = (x, y, v, extra) => isoPut("rock", x, y, () => ISO.rock(v), Object.assign({ block: 1 }, extra || {}));
-  function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.a && segDist(x, y, b.a, b.b) < 90) || near(x, y, BR.steine, 70)) continue; const k = pickR(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else isoPut("slab", x, y - 6, () => ISO.slab(R() < 0.5), { z: 1 }); } }
+  function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.a && segDist(x, y, b.a, b.b) < 90) || near(x, y, BR.steine, 70) || E.some((q) => q.iso && q.block && Math.hypot(q.gc[0] - x, q.gc[1] - y) < 170)) continue; const k = pickR(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else isoPut("slab", x, y - 6, () => ISO.slab(R() < 0.5), { z: 1 }); } }
 
   // Brücken & Steg (schräg)
   const bridges = {};
@@ -175,7 +208,7 @@
   const door = gp(house, 1.22, 0.5);
   house.tap = () => goThen(door[0], door[1], houseTap);
   isoPut("woodpile", H0.x - 250, H0.y - 120, () => ISO.woodpile(), { block: 1, tap: () => goThen(H0.x - 220, H0.y - 60, () => { face(H0.x - 250); say("Schön ordentlich gestapelt 🪵", 1800); hold(1800); }) });
-  const shed = isoPut("shed", H0.x + 250, H0.y - 150, () => ISO.shed(), { block: 1 }); const shedDoor = gp(shed, 1.3, 0.5); shed.tap = () => goThen(shedDoor[0], shedDoor[1], () => { anim("walkup"); say("Hier wohnen Rechen und Gießkanne.", 2000); hold(2000); });
+  const shed = isoPut("shed", H0.x + 230, H0.y - 220, () => ISO.shed(), { block: 1 }); const shedDoor = gp(shed, 1.3, 0.5); shed.tap = () => goThen(shedDoor[0], shedDoor[1], () => { anim("walkup"); say("Hier wohnen Rechen und Gießkanne.", 2000); hold(2000); });
   S0("barrel", H0.x + 120, H0.y - 60, 46, () => WS.barrel(), [40, 14]);
   const beds = [], BED0 = [H0.x + 230, H0.y - 10];
   for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { const cx = BED0[0] + UA[0] * 150 * c + UB[0] * 104 * r, cy = BED0[1] + UA[1] * 150 * c + UB[1] * 104 * r, i = beds.length; beds.push(isoPut("bed", cx, cy, () => bedHTML(i), { cls: "plot ibed", bed: i, block: 1, tap: () => bedTap(i) })); }
@@ -187,7 +220,7 @@
   const mailbox = isoPut("mail", plaza[0] + 70, plaza[1] - 10, () => ISO.mailbox(G.mail), { tap: () => goThen(plaza[0] + 50, plaza[1] + 20, () => { face(plaza[0] + 70); anim("think"); setTimeout(() => { G.mail = 0; draw(mailbox); questSheet(); anim("idle"); }, 700); }) });
   S0("signpost", plaza[0] - 50, plaza[1] - 10, 124, () => WS.signpost(), [14, 8], { tap: () => goThen(plaza[0] - 50, plaza[1] + 20, () => { anim("look"); say("Wiese ↖  Seeinsel ↗  Wald ↙  Obst ↘", 2600); hold(2600); }) });
   [[H0.x - 80, H0.y - 40], [H0.x + 300, H0.y + 230]].forEach(([x, y], k) => S0("border", x, y, 100, () => WS.border(k), null));
-  tree(H0.x + 380, H0.y + 120, "tree", 0, 0.9); tree(H0.x - 380, H0.y - 40, "tree", 1, 1); bush(H0.x + 120, H0.y + 260, true); bush(H0.x - 400, H0.y + 120, false); rock(H0.x + 40, H0.y + 290, 1);
+  bush(H0.x + 120, H0.y + 260, true); bush(H0.x - 400, H0.y + 120, false); rock(H0.x + 40, H0.y + 290, 1);
   shoreDeco(H0, 12, ["reed", "reed", "reed", "stone"]);
   const lanterns = ["nord", "sued", "west", "ost"].map((id) => { const b = BR[id], p = [b.land[0] + (b.axis === "a" ? -IC : IC) * 0 + 40 * (id === "nord" || id === "west" ? 1 : -1) * 0, b.land[1] - 26]; return S0("lantern", p[0] + 38, p[1], 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge }); }).concat([S0("lantern", BR.steg.a[0] + 30, BR.steg.a[1] - 30, 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge }), S0("lantern", plaza[0], plaza[1] - 50, 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge })]);
   // 2 · Wiese
@@ -195,7 +228,7 @@
   [[-200, -140], [-140, -160], [-80, -170]].forEach(([dx, dy]) => isoPut("hive", WI.x + dx, WI.y + dy, () => ISO.hive(), { block: 1, tap: () => goThen(WI.x + dx, WI.y + dy + 50, () => { anim("look"); say("Summ summ 🐝", 1800); hold(1800); }) }));
   tree(WI.x + 130, WI.y - 60, "tree", 1, 1.7);
   const picnic = isoPut("picnic", WI.x + 250, WI.y + 30, () => ISO.picnic(), { z: 3 }); picnic.tap = () => { const p = gp(picnic, 0.5, 1.4); goThen(p[0], p[1], () => { face(picnic.gc[0]); anim("love"); say("Picknick mit Aussicht 🧺", 2200); hold(2800, () => { anim("yawn"); hold(2400); }); }); };
-  tree(WI.x - 320, WI.y - 20, "tree", 2, 0.95); tree(WI.x + 320, WI.y - 130, "tree", 0, 0.85); bush(WI.x - 260, WI.y + 150, true); rock(WI.x + 60, WI.y - 210, 1); rock(WI.x - 340, WI.y + 70, 2);
+  tree(WI.x - 320, WI.y - 20, "tree", 2, 0.95); bush(WI.x - 260, WI.y + 150, true); rock(WI.x + 60, WI.y - 210, 1); rock(WI.x - 340, WI.y + 70, 2);
   shoreDeco(WI, 10, ["reed", "stone", "reed", "reed"]);
   // Ruinen-Inselchen
   const RU = ISL.ruine;
@@ -213,27 +246,29 @@
   isoPut("log2", WA.x + 120, WA.y + 230, () => ISO.log(140), { block: 1 });
   const TRAIL = curve([BR.west.b, [WA.x + 300, WA.y - 70], [CLEAR.x + 90, CLEAR.y - 10]], 20);
   const forestTrees = [];
+  const BERRY = [[160, -150], [240, 40], [-80, 170], [-250, -60], [40, -220], [-200, 160], [-350, 40]].map(([dx, dy]) => [CLEAR.x + dx, CLEAR.y + dy]);
+  const LOGS = [[CLEAR.x + 10, CLEAR.y - 70], [CLEAR.x + 110, CLEAR.y + 60], [WA.x + 120, WA.y + 230], [CLEAR.x - 140, CLEAR.y - 70]];
   for (let n = 0; n < 1600 && forestTrees.length < 52; n++) {
     const [x, y] = [WA.x + (R() * 2 - 1) * WA.rx, WA.y + (R() * 2 - 1) * WA.ry];
-    if (!inIsl(WA, x, y, true) || Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.2) < CLEAR.r + 60 || near(x, y, TRAIL, 80) || near(x, y, [[WA.x - 160, WA.y - 230], [WA.x + 120, WA.y + 230]], 110)) continue;
-    if (forestTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 100)) continue;
+    if (!inIsl(WA, x, y, true) || Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.2) < CLEAR.r + 60 || near(x, y, TRAIL, 80) || near(x, y, [[WA.x - 160, WA.y - 230], [WA.x + 120, WA.y + 230]], 110) || near(x, y, BERRY, 80) || near(x, y, LOGS, 110)) continue;
+    if (forestTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 100)) continue; if (["west", "nord", "sued", "ost"].some((k) => segDist(x, y, BR[k].a, BR[k].b) < 150 || [0, 0.25, 0.5, 0.75, 1].some((t) => { const px = BR[k].a[0] + (BR[k].b[0] - BR[k].a[0]) * t, py = BR[k].a[1] + (BR[k].b[1] - BR[k].a[1]) * t; return Math.abs(x - px) < 75 && y > py && y - py < 210; }))) continue;
     forestTrees.push([x, y]);
     tree(x, y, R() < 0.3 ? "pine" : "tree", R() < 0.12 ? 3 : R() < 0.6 ? 1 : 0, 0.9 + R() * 0.3);
   }
-  for (let i = 0; i < 36; i++) { const [x, y] = randIn(WA); if (near(x, y, TRAIL, 50) || near(x, y, forestTrees, 40)) continue; S0("fern", x, y, 44 + R() * 18, () => WS.fern(), null); }
+  const ferns = []; for (let i = 0; i < 36; i++) { const [x, y] = randIn(WA); if (near(x, y, TRAIL, 50) || near(x, y, forestTrees, 40) || near(x, y, ferns, 50) || Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.2) < CLEAR.r + 20 || near(x, y, BERRY, 60) || near(x, y, LOGS, 90)) continue; ferns.push([x, y]); S0("fern", x, y, 44 + R() * 18, () => WS.fern(), null); }
   rock(WA.x - 300, WA.y + 60, 1); rock(WA.x + 280, WA.y + 150, 0); rock(WA.x - 60, WA.y + 300, 2);
   shoreDeco(WA, 12, ["reed", "stone", "reed", "reed"]);
   // 4 · Seeinsel
   const OS = ISL.ost;
   tree(OS.x + 150, OS.y - 150, "willow"); [[-160, -110], [-50, -170], [-250, -20], [250, 60], [80, -200]].forEach(([dx, dy]) => tree(OS.x + dx, OS.y + dy, "birch", 0, 0.9 + R() * 0.25));
-  tree(OS.x - 220, OS.y + 160, "tree", 3); tree(OS.x + 80, OS.y + 200, "pine"); bush(OS.x - 60, OS.y + 210, true); bush(OS.x + 300, OS.y + 160, false); rock(OS.x - 300, OS.y + 60, 1); rock(OS.x - 120, OS.y - 30, 2);
+  tree(OS.x - 130, OS.y + 190, "tree", 3); tree(OS.x + 80, OS.y + 200, "pine"); bush(OS.x - 60, OS.y + 210, true); bush(OS.x + 240, OS.y + 130, false); rock(OS.x - 300, OS.y + 60, 1); rock(OS.x - 120, OS.y - 30, 2);
   const obench = isoPut("bench", OS.x + 60, OS.y + 60, () => ISO.bench(), { block: 1 }); obench.tap = () => { const p = gp(obench, 0.5, 1.7); goThen(p[0], p[1], () => { anim("walkup"); say("Was für ein Ausblick aufs Wasser …", 2400); hold(2600, () => { anim("sleep"); hold(5000); }); }); };
   S0("boat", BR.steg.b[0] + 10, BR.steg.b[1] + 70, 120, () => WS.boat(), null, { flat: true, z: 3 });
   shoreDeco(OS, 12, ["reed", "reed", "reed", "stone"]);
   const ducks = [0, 1, 2].map((k) => add({ kind: "duck", x: BR.steg.b[0] + 80 + k * 60, y: BR.steg.b[1] + 40 + k * 30, w: 48, flat: true, z: 4, cls: "duck", html: () => WS.duck(), hidden: !G.flags.ducks }));
   // 5 · Obstinsel (noch zu): Apfelbäume in schrägen Reihen
   const OB = ISL.obst;
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = OB.x - 230 + UA[0] * 120 * c + UB[0] * 110 * r + 120, y = OB.y - 150 + UA[1] * 120 * c + UB[1] * 110 * r; if (inIsl(OB, x, y, true)) tree(x, y, "tree", 3, 0.9).tap = null; }
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = OB.x - 230 + UA[0] * 120 * c + UB[0] * 110 * r + 120, y = OB.y - 150 + UA[1] * 120 * c + UB[1] * 110 * r; if (inIsl(OB, x, y, true) && segDist(x, y, BR.sued.a, BR.sued.b) > 110) tree(x, y, "tree", 3, 0.9).tap = null; }
   shoreDeco(OB, 8, ["reed", "stone"]);
   // Kleine Inseln & Wasser
   rock(ISL.fels.x - 20, ISL.fels.y + 10, 1); rock(ISL.fels.x + 60, ISL.fels.y + 20, 2); S0("bird", ISL.fels.x + 20, ISL.fels.y - 40, 30, () => WS.bird("#e58a4a"), null);
@@ -260,7 +295,7 @@
   const nearTree = () => { for (let n = 0; n < 20; n++) { const t = pickR(forestTrees), x = t[0] + (R() < 0.5 ? -1 : 1) * (40 + R() * 30), y = t[1] + 10 + R() * 30; if (inIsl(WA, x, y, true)) return [x, y]; } return [CLEAR.x + 80, CLEAR.y + 140]; };
   for (let i = 0; i < 12; i++) { const [x, y] = nearTree(); collectible("stick", x, y); }
   for (let i = 0; i < 10; i++) { const [x, y] = nearTree(); collectible("mush", x, y); }
-  [[160, -150], [240, 40], [-80, 170], [-250, -60], [40, -220], [-200, 160], [-350, 40]].forEach(([dx, dy]) => { const x = CLEAR.x + dx, y = CLEAR.y + dy; if (inIsl(WA, x, y, true)) collectible("berry", x, y); });
+  BERRY.forEach(([x, y]) => { if (inIsl(WA, x, y, true)) collectible("berry", x, y); });
 
   // Tiere
   const ANIMALS = [];
@@ -286,13 +321,13 @@
     Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 20))}Z" fill="none" stroke="#f6f8f0" stroke-width="2.4" stroke-dasharray="14 20" stroke-linecap="round" opacity=".9"/>`; });
     // Inseln wie dicke Bodenplatten: helle und dunkle Kante unten
     Object.entries(ISL).forEach(([k, o]) => {
-      s += `<path d="${ptsToD(o.poly.map(([x, y]) => [x, y + 22]))}Z" fill="#a97d5d" stroke="${LINE2}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += `<path d="${ptsToD(o.poly.map(([x, y]) => [x, y + 22]))}Z" fill="#a97d5d" stroke="${LINE2}" stroke-width="2.4" stroke-linejoin="round"/>`;
       s += `<path d="${ptsToD(o.poly.map(([x, y]) => [x, y + 10]))}Z" fill="#c69d78"/>`;
       s += `<path d="${ptsToD(o.poly)}Z" fill="${k === "sand" ? "#efdfba" : k === "wald" ? "#b9ca8f" : "#c4d39d"}"/>`;
       s += `<g clip-path="url(#c-${k})">`;
       for (let i = 0; i < Math.round(o.rx * o.ry / 14000); i++) { const [x, y] = [o.x + (R() * 2 - 1) * o.rx, o.y + (R() * 2 - 1) * o.ry]; s += `<ellipse cx="${x}" cy="${y}" rx="${60 + R() * 100}" ry="${30 + R() * 46}" fill="${R() < 0.5 ? "#cddaa8" : "#b8c98f"}" opacity=".55"/>`; }
       s += `<path d="${ptsToD(o.poly)}Z" fill="none" stroke="#b2c486" stroke-width="20"/>`;
-      s += `</g><path d="${ptsToD(o.poly)}Z" fill="none" stroke="${LINE2}" stroke-width="5" stroke-linejoin="round"/>`;
+      s += `</g><path d="${ptsToD(o.poly)}Z" fill="none" stroke="${LINE2}" stroke-width="2.4" stroke-linejoin="round"/>`;
     });
     s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.6}" fill="#e4d5ad" opacity=".85"/>`;
     PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#d8c29d" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>`));
@@ -303,12 +338,12 @@
       const la = 180, lb = 150, th = 9, c = [plaza[0] - 60, plaza[1] + 18], o = [c[0] - IC * la / 2 + IC * lb / 2, c[1] - IS * la / 2 - IS * lb / 2];
       const P = (u, v) => [o[0] + IC * u - IC * v, o[1] + IS * u + IS * v], pts = (a) => a.map((q) => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
       const Lc = P(0, lb), Fc = P(la, lb), Rc = P(la, 0), dn = (q) => [q[0], q[1] + th];
-      s += `<polygon points="${pts([Lc, Fc, dn(Fc), dn(Lc)])}" fill="#bd9470" stroke="${LINE2}" stroke-width="2.6" stroke-linejoin="round"/>`;
-      s += `<polygon points="${pts([Fc, Rc, dn(Rc), dn(Fc)])}" fill="#a57d5c" stroke="${LINE2}" stroke-width="2.6" stroke-linejoin="round"/>`;
-      s += `<polygon points="${pts([o, Rc, Fc, Lc])}" fill="#e6c49f" stroke="${LINE2}" stroke-width="2.8" stroke-linejoin="round"/>`;
+      s += `<polygon points="${pts([Lc, Fc, dn(Fc), dn(Lc)])}" fill="#bd9470" stroke="${LINE2}" stroke-width="2" stroke-linejoin="round"/>`;
+      s += `<polygon points="${pts([Fc, Rc, dn(Rc), dn(Fc)])}" fill="#a57d5c" stroke="${LINE2}" stroke-width="2" stroke-linejoin="round"/>`;
+      s += `<polygon points="${pts([o, Rc, Fc, Lc])}" fill="#e6c49f" stroke="${LINE2}" stroke-width="2" stroke-linejoin="round"/>`;
       const n = Math.round(lb / 17);
-      for (let k = 1; k < n; k++) { const v = (lb * k) / n, a = P(0, v), b = P(la, v); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#c99f7b" stroke-width="1.6"/>`; }
-      for (let k = 0; k < n; k++) { const v0 = (lb * k) / n, v1 = (lb * (k + 1)) / n; [0.22, 0.58, 0.9].forEach((u0, j) => { const u = la * ((u0 + (k % 3) * 0.13) % 1); if (u < 12 || u > la - 12) return; const a = P(u, v0), b = P(u, v1); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#c99f7b" stroke-width="1.6"/>`; const d = P(u + 7, (v0 + v1) / 2); if (j !== 1) s += `<circle cx="${d[0]}" cy="${d[1]}" r="1.6" fill="#b48a66"/>`; }); }
+      for (let k = 1; k < n; k++) { const v = (lb * k) / n, a = P(0, v), b = P(la, v); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#c99f7b" stroke-width="1.35"/>`; }
+      for (let k = 0; k < n; k++) { const v0 = (lb * k) / n, v1 = (lb * (k + 1)) / n; [0.22, 0.58, 0.9].forEach((u0, j) => { const u = la * ((u0 + (k % 3) * 0.13) % 1); if (u < 12 || u > la - 12) return; const a = P(u, v0), b = P(u, v1); s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#c99f7b" stroke-width="1.35"/>`; const d = P(u + 7, (v0 + v1) / 2); if (j !== 1) s += `<circle cx="${d[0]}" cy="${d[1]}" r="1.6" fill="#b48a66"/>`; }); }
     })();
     DRIFTS.forEach(([cx, cy, rx, ry, c]) => (s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.3}" ry="${ry * 1.3}" fill="${toneHex({ rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c])}" opacity=".22"/>`));
     for (let i = 0; i < 9; i++) { const x = WA.x - 260 + i * 26, y = WA.y + 240 - i * 22 + (i % 2) * 10; s += `<g transform="translate(${x} ${y})"><ellipse cx="-3" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/><ellipse cx="4" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/></g>`; }
@@ -345,6 +380,21 @@
   })();
   world.appendChild(spritesEl);
   E.forEach((o) => draw(o));
+  // ---------- Ebenen (siehe DESIGN.md) ----------
+  // Feste Dinge in Schrägansicht sind Kisten mit Grundfläche. Ein Punkt steht davor, wenn er vor einer der beiden vorderen Seiten liegt.
+  const BOXES = E.filter((o) => o.iso && o.block && !o.flat);
+  BOXES.forEach((b) => { b.z = Math.round(b.gc[1]); b.rect = [b.x - b.w / 2, b.y - b.iso.h, b.x + b.w / 2, b.y]; if (b.el) b.el.style.zIndex = b.z; });
+  const inFront = (b, x, y) => { const dx = x - b.gc[0], dy = y - b.gc[1], u = (dx / IC + dy / IS) / 2, v = (dy / IS - dx / IC) / 2; return u > b.iso.la / 2 - 3 || v > b.iso.lb / 2 - 3; };
+  function depthZ(x, y, r, base) {
+    let z = base != null ? base : Math.round(y);
+    for (const b of BOXES) {
+      if (b.hidden || r[2] < b.rect[0] || r[0] > b.rect[2] || r[3] < b.rect[1] || r[1] > b.rect[3]) continue;
+      if (inFront(b, x, y)) { if (z <= b.z) z = b.z + 1; } else if (z >= b.z) z = b.z - 1;
+    }
+    return z;
+  }
+  const spriteRect = (o, x, y) => [x - o.w / 2, y - (o.hh || o.w), x + o.w / 2, y];
+  E.forEach((o) => { if (o.z == null && !o.iso && !o.flat && o.el) { o.dz = depthZ(o.x, o.y, spriteRect(o, o.x, o.y)); o.el.style.zIndex = o.dz; } });
 
   const veil = document.createElement("div"); veil.className = "veil"; veil.style.cssText += `;width:${W}px;height:${H}px;z-index:9000`; world.appendChild(veil);
   const glows = document.createElement("div"); glows.className = "glows"; glows.style.cssText += `;width:${W}px;height:${H}px;z-index:9100`; world.appendChild(glows);
@@ -431,7 +481,7 @@
   const P = { x: G.x, y: G.y, path: [], gen: 0, then: null, anim: "", idle: 0, dust: 0, busy: false };
   function anim(name, flip) { if (P.anim !== name || flip !== P.flip) { petPlay(pe, name); P.anim = name; } P.flip = flip; pe.classList.toggle("flip", !!flip); petBox.classList.toggle("flipT", !!flip); P.idle = 0; }
   function face(x) { anim("side", x < P.x); }
-  function placePet() { petBox.style.left = P.x + "px"; petBox.style.top = P.y + "px"; petBox.style.zIndex = Math.round(P.y) + 1; }
+  function placePet() { petBox.style.left = P.x + "px"; petBox.style.top = P.y + "px"; const z = depthZ(P.x, P.y, [P.x - 30, P.y - 76, P.x + 30, P.y], Math.round(P.y) + 1); if (P.z !== z) { P.z = z; petBox.style.zIndex = z; } }
   function say(txt, ms) {
     const s = pe.querySelector(".pet-say"); if (!s) return;
     s.textContent = txt; s.style.whiteSpace = txt.length > 24 ? "normal" : "nowrap"; s.style.width = txt.length > 24 ? "200px" : "";
@@ -698,7 +748,7 @@
       if (tx != null) {
         const d = Math.hypot(tx - a.o.x, ty - a.o.y), dur = d / a.speed, el = a.o.el;
         const faceLeft = tx < a.o.x; el.classList.toggle("flipx", a.o.kind === "bird" ? faceLeft : !faceLeft);
-        el.style.transition = `left ${dur}s linear, top ${dur}s linear`; el.classList.add("moving"); a.o.x = tx; a.o.y = ty; el.style.left = tx + "px"; el.style.top = ty + "px"; el.style.zIndex = Math.round(ty);
+        el.style.transition = `left ${dur}s linear, top ${dur}s linear`; el.classList.add("moving"); a.mv = { t0: performance.now(), dur: dur * 1000, x0: a.o.x, y0: a.o.y, x1: tx, y1: ty }; a.o.x = tx; a.o.y = ty; el.style.left = tx + "px"; el.style.top = ty + "px";
         setTimeout(() => { el.classList.remove("moving"); }, dur * 1000);
         setTimeout(() => roam(a), dur * 1000 + rnd(2500, 7000)); return;
       }
@@ -829,6 +879,8 @@
       const tgt = camGoal || { x: P.x, y: P.y - 40 };
       const k = Math.min(1, dt * (camGoal ? 2.2 : 6)); cam.x += (tgt.x - cam.x) * k; cam.y += (tgt.y - cam.y) * k;
       applyCam();
+      // Tiere wechseln die Ebene laufend, während sie gehen
+      for (const a of ANIMALS) { const m = a.mv; if (!m || !a.o.el) continue; const k = Math.min(1, (now - m.t0) / m.dur), x = m.x0 + (m.x1 - m.x0) * k, y = m.y0 + (m.y1 - m.y0) * k, z = depthZ(x, y, spriteRect(a.o, x, y)); if (a.o.dz !== z) { a.o.dz = z; a.o.el.style.zIndex = z; } if (k >= 1) a.mv = null; }
       tick(dt);
     }
     requestAnimationFrame(frame);
@@ -863,5 +915,5 @@
   requestAnimationFrame(frame);
   document.addEventListener("visibilitychange", () => { last = performance.now(); if (document.hidden) save(); });
   addEventListener("pagehide", save);
-  window.__welt = { grid: () => grid, GW, GH, CELL, G, P, cam, goTo, setTod: (t) => { G.tod = t; skyUpdate(); }, startRain, ev, beds, E, buildGrid, save, jump: (x, y) => { P.x = x; P.y = y; placePet(); cam.x = x; cam.y = y; } };
+  window.__welt = { BR, ISL, onLandInner: (x, y, m) => Object.values(ISL).some((o) => inPoly(shape(o, -m), x, y)), bridgeDist: (x, y) => Math.min(...["nord", "sued", "west", "ost", "steg", "stweg"].map((k) => segDist(x, y, BR[k].a, BR[k].b))), grid: () => grid, GW, GH, CELL, G, P, cam, goTo, setTod: (t) => { G.tod = t; skyUpdate(); }, startRain, ev, beds, E, buildGrid, save, jump: (x, y) => { P.x = x; P.y = y; placePet(); cam.x = x; cam.y = y; } };
 })();

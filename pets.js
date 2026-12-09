@@ -287,7 +287,9 @@
     { id: "fish", label: "Angeln" }, { id: "camp", label: "Lagerfeuer & Marshmallow" }
   ];
   const viewOf = (a) => (a === "side" || a === "walk" || a === "fish" || a === "camp" ? "side" : a === "walkup" ? "back" : "front");
-  window.petSVG = (id, view) => (C[id] ? `<svg viewBox="0 -8 100 110" aria-hidden="true" data-v="${view || "front"}">${view === "side" ? side(C[id], id) : view === "back" ? back(C[id], id) : front(C[id], id)}</svg>` : "");
+  // Linienstärke anpassen (z. B. in der Welt, wo die Figur kleiner ist): alle Umrisse gleich dick wie die Karte
+  const lineK = (str) => { const k = window.PET_LINE || 1; if (k === 1) return str; return str.replace(new RegExp(`stroke="${LN}" stroke-width="([\\d.]+)"`, "g"), (m, w) => `stroke="${LN}" stroke-width="${(+w > 4 ? +w + (k - 1) * 2.4 : +w * k).toFixed(2)}"`); };
+  window.petSVG = (id, view) => (C[id] ? lineK(`<svg viewBox="0 -8 100 110" aria-hidden="true" data-v="${view || "front"}">${view === "side" ? side(C[id], id) : view === "back" ? back(C[id], id) : front(C[id], id)}</svg>`) : "");
 
   // ================= Bewegung =================
   const sn = Math.sin, PI2 = Math.PI * 2, cl = (v, a, b) => Math.max(a, Math.min(b, v));

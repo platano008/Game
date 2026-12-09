@@ -59,7 +59,7 @@
     // Kletterrosen an der vorderen Ecke
     if (o && o.roses) [[b.L, 1], [b.F, -1]].forEach(([p, d]) => { for (let k = 0; k < 6; k++) { const q = up(ad(p, mu(UA, d * (4 + (k % 2) * 8))), 10 + k * 14); s += `<ellipse cx="${q[0]}" cy="${q[1]}" rx="5" ry="3.4" fill="#93ab6b" ${S1}/>${k % 2 ? `<circle cx="${q[0] + 3}" cy="${q[1] - 3}" r="4" fill="#f3a6b5" ${S1}/>` : ""}`; } });
     // Schornstein auf der Rückseite, dann Dach
-    const ch = box(up(ad(ad(rs, mu(UA, 50)), mu(UB, -22)), -6), 24, 24, 50);
+    const ch = box(up(ad(ad(rs, mu(UA, 50)), mu(UB, -12)), -(rh * 12 / (lb / 2) + 6)), 24, 24, 64); // sitzt auf dem First, Fuß steckt im Dach
     s += poly([ad(b.oT, mu(UA, -14)), ad(b.RT, mu(UA, 14)), rE, rS], "#b37670");
     s += poly([ch.L, ch.F, ch.FT, ch.LT], "#b37670") + poly([ch.F, ch.R, ch.RT, ch.FT], "#9c625d") + poly([ch.oT, ch.RT, ch.FT, ch.LT], "#c98b84");
     s += `<g class="smoke">${[0, 1, 2].map((k) => `<circle class="puff p${k}" cx="${(ch.oT[0] + ch.FT[0]) / 2}" cy="${(ch.oT[1] + ch.FT[1]) / 2 - 10}" r="${8 + k * 2}" fill="#f3ece8" ${S1}/>`).join("")}</g>`;

@@ -9,6 +9,9 @@
 .sp.tap{pointer-events:auto;cursor:pointer}
 .sp.flat{transform:translate(-50%,-50%)}
 .sp > svg.tree,.sp > svg.bush,.sp > svg.flower{transform-origin:50% 100%}
+/* garten.css hat eine eigene .tree-Regel (absolut positioniert): in der Welt aufheben, sonst steht der Baum unter seinem Fußpunkt */
+.sp > svg.tree{position:static;left:auto;bottom:auto;width:100%}
+.sp svg.tree .crown{animation:none}
 @keyframes wsway{50%{transform:skewX(-2.2deg)}}
 .sp.picked{transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .4s .25s;transform:translate(-50%,-160%) scale(1.3);opacity:0}
 .sp.gone{display:none}
