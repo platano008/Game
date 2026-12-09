@@ -771,6 +771,7 @@
   }
 
   // ---------- Start ----------
+  { const [cx, cy] = cellOf(P.x, P.y); if (!free(cx, cy)) { const f = fresh(); P.x = f.x; P.y = f.y; cam.x = P.x; cam.y = P.y - 40; } }
   placePet(); renderInv(); renderQuest(); skyUpdate(); G.beds.forEach((_, i) => bedState(i)); applyCam(); cull();
   anim("wave"); hold(1800);
   if (G.q === 0 && !G.cnt.plant) setTimeout(() => say(`Hallo ${profile.name || ""}! Tipp irgendwo hin, dann laufe ich los.`.replace("  ", " "), 4200), 700);
