@@ -275,34 +275,34 @@
     const L = window.LOTTE_SPR, flip = name.endsWith("~"), f = L.f[flip ? name.slice(0, -1) : name];
     return { f, flip };
   }
-  function sprPose(a, t) {
+  function sprPose(a, t, blink) {
     const f = Math.floor(t * FPS), cyc = (n) => f % n, q = { fx: [] };
     const seq = (list, fps) => list[Math.floor(t * fps) % list.length];
     if (a === "idle") {
-      const u = t % 7;
-      q.n = t > 3 && u > 4.6 && u < 6.4 ? (u < 5.5 ? "idle4" : "idle5") : seq(["idle0", "idle0", "idle1", "idle2", "idle3", "idle3", "idle2", "idle1"], 3);
-    } else if (a === "side") { q.n = "sideR"; q.dy = cyc(16) >= 8 && cyc(16) < 14 ? 1 : 0; }
+      const u = t % 7, k = cyc(16), hip = t > 3 && u > 4.6 && u < 6.4;
+      q.n = (hip ? "hip" : "idle") + (blink ? "b" : ""); q.dy = !hip && k >= 8 && k < 14 ? 1 : 0;
+    } else if (a === "side") { q.n = blink ? "sideRb" : "sideR"; q.dy = cyc(16) >= 8 && cyc(16) < 14 ? 1 : 0; }
     else if (a === "walk") q.n = seq(["walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6"], 10);
-    else if (a === "walkdown") { q.n = seq(["walkF1", "front", "walkF2", "front"], 6); }
-    else if (a === "walkup") { const k = Math.floor(t * 6) % 4; q.n = k < 2 ? "back" : "back2"; q.dy = k % 2 ? -1 : 0; q.dx = k < 2 ? 0 : 1; }
-    else if (a === "wave") { q.n = "wave"; q.dy = cyc(4) < 2 ? 0 : -1; if (cyc(8) < 4) q.fx.push(["spark", 60, 10]); }
+    else if (a === "walkdown") { q.n = seq(["walkF1", "idle", "walkF2", "idle"], 6); }
+    else if (a === "walkup") { const k = Math.floor(t * 6) % 4; q.n = k < 2 ? "back" : "back2"; q.dy = k % 2 ? -1 : 0; }
+    else if (a === "wave") { q.n = "wave"; q.dy = cyc(4) < 2 ? 0 : -1; if (cyc(8) < 4) q.fx.push(["spark", 62, 10]); }
     else if (a === "cheer") { const k = cyc(6); q.n = "cheer"; q.dy = -[0, 3, 5, 5, 3, 0][k]; q.fx.push(["spark", 12 + (k * 9) % 50, 4 + (k * 5) % 10]); }
     else if (a === "hop") { q.n = "jump" + Math.min(5, Math.floor(t * 9) % 8); }
-    else if (a === "dance") { q.n = seq(["cheer", "walkF1", "happy", "walkF1~"], 4); q.dy = cyc(2) ? -1 : 0; q.fx.push(["note", 8 + (cyc(8) % 4), 6 - (cyc(8) % 4)], ["note", 64 - (cyc(8) % 4), 12 - (cyc(8) % 4)]); }
-    else if (a === "sleep") { const k = cyc(16); q.n = t < 0.9 ? "sleep0" : "sleep1"; q.dy = t >= 0.9 && k >= 8 ? -1 : 0; q.dy2 = 0; if (t > 1.2) { q.fx.push(["z", 58, 30 - (k % 8) / 2, false]); if (k >= 6) q.fx.push(["z", 63, 23 - (k % 8) / 2, true]); } }
-    else if (a === "yawn") { const up = t > 0.4 && t < 2.4; q.n = up ? "happy" : "idle0"; q.dy = up ? -1 : 0; }
-    else if (a === "think") { q.n = "shy"; if (t > 0.5) q.fx.push(["q", 56, 14 + (cyc(8) < 4 ? 0 : 1)]); }
-    else if (a === "look") { q.n = ["front34", "idle0", "front34~", "idle0"][Math.floor(t / 0.9) % 4]; }
-    else if (a === "love") { const k = cyc(8); q.n = t % 4 < 2.6 ? "love" : "lovebub"; q.dy = k < 4 ? 0 : -1; q.fx.push(["heart", 12 + (k % 2), 14 - k], ["heart", 62 - (k % 2), 18 - k]); }
-    else if (a === "cry") { const k = cyc(4); q.n = "cry"; q.dx = k % 2; q.fx.push(["tear", 30, 44 + (k % 4) * 2], ["tear", 48, 45 + ((k + 2) % 4) * 2]); }
+    else if (a === "dance") { q.n = seq(["cheer", "walkF1", "happy", "walkF2"], 4); q.dy = cyc(2) ? -1 : 0; q.fx.push(["note", 8 + (cyc(8) % 4), 6 - (cyc(8) % 4)], ["note", 64 - (cyc(8) % 4), 12 - (cyc(8) % 4)]); }
+    else if (a === "sleep") { const k = cyc(16); q.n = t < 0.9 ? "sleep0" : "sleep1"; q.dy = t >= 0.9 && k >= 8 ? -1 : 0; if (t > 1.2) { q.fx.push(["z", 58, 30 - (k % 8) / 2, false]); if (k >= 6) q.fx.push(["z", 63, 23 - (k % 8) / 2, true]); } }
+    else if (a === "yawn") { const up = t > 0.4 && t < 2.4; q.n = up ? "happy" : "idle"; q.dy = up ? -1 : 0; }
+    else if (a === "think") { q.n = "shy"; if (t > 0.5) q.fx.push(["q", 58, 14 + (cyc(8) < 4 ? 0 : 1)]); }
+    else if (a === "look") { const k = Math.floor(t / 0.9) % 4; q.n = blink ? "idleb" : "idle"; q.dx = [-1, 0, 1, 0][k]; }
+    else if (a === "love") { const k = cyc(8); q.n = "love"; q.dy = k < 4 ? 0 : -1; q.fx.push(["heart", 12 + (k % 2), 14 - k], ["heart", 62 - (k % 2), 18 - k]); }
+    else if (a === "cry") { const k = cyc(4); q.n = "cry"; q.dx = k % 2; q.fx.push(["tear", 32, 46 + (k % 4) * 2], ["tear", 46, 47 + ((k + 2) % 4) * 2]); }
     else if (a === "gift") { const k = cyc(6); if (t < 2) q.n = "hold"; else { q.n = "cheer"; q.dy = [0, -2, -3, -2, 0, 0][k]; q.fx.push(["spark", 14 + k * 5, 6], ["spark", 58 - k * 4, 12]); } }
     else if (a === "fish") { q.n = "sideR"; q.hand = [6, -27]; }
     else if (a === "camp") { q.n = t > 0.4 ? "sit1" : "sideR"; q.hand = t > 0.4 ? [7, -15] : [6, -27]; }
-    else q.n = "idle0";
+    else q.n = "idle";
     return q;
   }
-  function renderSpr(a, t) {
-    const L = window.LOTTE_SPR, q = sprPose(a, t), { f, flip } = sprFrame(q.n), B = new Buf();
+  function renderSpr(a, t, blink) {
+    const L = window.LOTTE_SPR, q = sprPose(a, t, blink), { f, flip } = sprFrame(q.n), B = new Buf();
     const fx = 40 + (q.dx || 0) - (flip ? f.w - 1 - f.ax : f.ax), fy = CH - f.h + (f.dy || 0) + (q.dy || 0);
     for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
       const ch = f.d[y * f.w + x]; if (ch === ".") continue;
@@ -327,7 +327,7 @@
     return B.toCanvas();
   }
   function render(id, view, a, t, blink) {
-    if (id === "lotte" && window.LOTTE_SPR) return renderSpr(a, t);
+    if (id === "lotte" && window.LOTTE_SPR) return renderSpr(a, t, blink);
     const c = C[id], p = pose(id, a, t, blink), B = new Buf();
     figure(B, c, view, p);
     if (view === "side") {
