@@ -8,7 +8,7 @@
   const view = $("view"), world = $("world");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const profile = loadProfile() || { name: "", pet: "hoppel" };
-  const myPet = profile.pet || "hoppel";
+  const myPet = window.petIsPixel && petIsPixel(profile.pet) ? profile.pet : "mira"; // in der Pixelwelt nur Pixel-Figuren
   const petName = (PETS.find((p) => p.id === myPet) || { label: "Begleiter" }).label;
   const you = profile.name ? profile.name : "du";
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -39,7 +39,7 @@
   const TONE = (str) => { let o = SC.get(str); if (o == null) { o = str.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, toneHex); if (SC.size > 800) SC.clear(); SC.set(str, o); } return o; };
   // Zeichenstil (siehe DESIGN.md): alle Umrisse gleich dick in Weltpixeln, Detaillinien dünner, heller und an den Enden offen,
   // Umrisse mit kleinen Lücken wie von Hand gezeichnet
-  const LW = 2.0, LD = 1.35, LDC = "#8f6d58";
+  const LW = 2.6, LD = 2.2, LDC = "#8f6d58"; // Pixel-Stil: Umriss gut ein Kunstpixel
   const hsh = (t) => { let h = 7; for (let i = 0; i < t.length; i += 3) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
   function lineStyle(chunk, sc) {
     return chunk.replace(/<(path|line|polygon|polyline|circle|ellipse|rect)\b([^>]*?)(\/?)>/g, (m, tag, at, sl) => {
@@ -50,7 +50,7 @@
       if (isLn) {
         if (px > 4.8 && tag !== "circle" && tag !== "ellipse") return m; // Unterlage für dicke Formen (Kreise der Baumkronen werden normal)
         if (open || px < 1.45) { tw = LD; at = at.replace(sm[0], ` stroke="${LDC}"`); extra = ` pathLength="100" stroke-dasharray="86 14" stroke-dashoffset="-7"`; }
-        else { tw = LW; extra = ` pathLength="100" stroke-dasharray="57 1.6 39.8 1.6" stroke-dashoffset="${hsh(at) % 60}"`; }
+        else { tw = LW; }
       } else { if (!open || px > 3.2) return m; tw = LD; }
       const nw = ` stroke-width="${(tw / sc).toFixed(2)}"`;
       at = wm ? at.replace(wm[0], nw) : at + nw;
@@ -155,8 +155,12 @@
     el.style.width = o.w + "px";
     if (o.h) el.style.height = o.h + "px";
     el.style.zIndex = o.z != null ? o.z : o.dz != null ? o.dz : Math.round(o.y);
+    if (o.pxTree) { const q = typeof o.pxTree === "function" ? o.pxTree() : o.pxTree; o.hh = PIX.putTree(el, PIX.tree(q.kind, q.v, o.w), o.w, q.kind === "bush" ? "bush" : "tree"); }
+    else {
     el.innerHTML = STYLE(o.html(), o.w);
     if (!o.iso && !o.tl) { const vb = el.innerHTML.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)/); o.hh = vb ? (o.w * vb[2]) / vb[1] : o.w; }
+    PIX.pixelate(el, { w: o.w, critter: o.cls === "critter", extraCss: o.pxWet ? ".soil{fill:#553f35}" : "" });
+    }
     if (anim) { el.classList.remove(anim); void el.offsetWidth; el.classList.add(anim); setTimeout(() => el.classList.remove(anim), 800); }
   }
   const S0 = (kind, x, y, w, html, foot, extra) => add(Object.assign({ kind, x, y, w, html, foot }, extra || {}));
@@ -175,9 +179,9 @@
   function tree(x, y, kind, v, size) {
     const base = kind === "pine" ? 96 : kind === "birch" ? 76 : kind === "willow" ? 230 : 140;
     const o = add({ kind: "tree", x, y, w: base * (size || 1), foot: kind === "willow" ? [44, 20] : [34, 16], html: () => (kind === "pine" ? WS.pine() : kind === "birch" ? WS.birch() : kind === "willow" ? WS.willow() : WS.tree(v)) });
-    o.tap = () => shakeTree(o); trees.push(o); return o;
+    o.pxTree = { kind, v: v || 0 }; o.tap = () => shakeTree(o); trees.push(o); return o;
   }
-  const bush = (x, y, k) => S0("bush", x, y, 96, () => WS.bush(false, k), [70, 20]);
+  const bush = (x, y, k) => S0("bush", x, y, 96, () => WS.bush(false, k), [70, 20], { pxTree: { kind: "bush", v: k ? "flowers" : "" } });
   const rock = (x, y, v, extra) => isoPut("rock", x, y, () => ISO.rock(v), Object.assign({ block: 1 }, extra || {}));
   function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.a && segDist(x, y, b.a, b.b) < 90) || near(x, y, BR.steine, 70) || E.some((q) => q.iso && q.block && Math.hypot(q.gc[0] - x, q.gc[1] - y) < 170)) continue; const k = pickR(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else isoPut("slab", x, y - 6, () => ISO.slab(R() < 0.5), { z: 1 }); } }
 
@@ -285,7 +289,7 @@
     const id = kind + COLLECT.length;
     const o = add(Object.assign({ kind, cid: id, x, y, w: kind === "berry" ? 96 : kind === "stick" ? 46 : kind === "mush" ? 34 : 30, tap: () => collectTap(o) }, extra));
     o.html = () => (kind === "wild" ? WS.wild(o.color) : kind === "mush" ? WS.mushroom() : kind === "stick" ? WS.stick() : WS.bush(!G.picked[id]));
-    if (kind === "berry") o.foot = [66, 20];
+    if (kind === "berry") { o.foot = [66, 20]; o.pxTree = () => ({ kind: "bush", v: G.picked[id] ? "" : "berries" }); }
     if (kind !== "berry" && G.picked[id]) o.hidden = true;
     COLLECT.push(o); return o;
   }
@@ -361,23 +365,14 @@
     A += `<g class="fishshadow"><ellipse cx="${BR.steg.b[0] + 60}" cy="${BR.steg.b[1] + 40}" rx="16" ry="6" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-7s;animation-duration:22s"><ellipse cx="1600" cy="900" rx="12" ry="5" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-3s;animation-duration:26s"><ellipse cx="1600" cy="1900" rx="14" ry="5" fill="#55647c" opacity=".3"/></g>`;
     return { img: s + `</svg>`, anim: A };
   }
-  const gnd = groundSVG();
-  world.innerHTML = `<img class="ground" alt="" width="${W}" height="${H}" src="${URL.createObjectURL(new Blob([gnd.img], { type: "image/svg+xml" }))}"><svg class="ground" style="pointer-events:none" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${gnd.anim}</svg>`;
-  (function bake() {
-    const img = world.querySelector("img.ground");
-    const go = () => {
-      const q = Math.min(1.5, Math.sqrt(15e6 / (W * H)), (devicePixelRatio || 1) * 1.1), TW = W / 2, TH = H / 2, frag = document.createDocumentFragment();
-      try {
-        for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
-          const c = document.createElement("canvas"); c.width = Math.round(TW * q); c.height = Math.round(TH * q); c.className = "ground";
-          c.style.cssText = `position:absolute;left:${tx * TW}px;top:${ty * TH}px;width:${TW}px;height:${TH}px`;
-          c.getContext("2d").drawImage(img, tx * TW, ty * TH, TW, TH, 0, 0, c.width, c.height); frag.appendChild(c);
-        }
-        world.insertBefore(frag, img); img.remove();
-      } catch (e) {}
-    };
-    if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go);
-  })();
+  // Boden als Pixelgrafik (welt-pixel.js)
+  world.innerHTML = "";
+  world.appendChild(PIX.ground({
+    W, H, islands: Object.entries(ISL).map(([k, o]) => ({ poly: o.poly, kind: k })), paths: PATHS, pathW: 40,
+    clear: { x: CLEAR.x, y: CLEAR.y, rx: CLEAR.r, ry: CLEAR.r * 0.6 },
+    drifts: DRIFTS.map(([cx, cy, rx, ry, c]) => [cx, cy, rx, ry, { weiss: 0, rosa: 1, gelb: 2, blau: 3 }[c]]),
+    deck: (() => { const la = 180, lb = 150, c = [plaza[0] - 60, plaza[1] + 18]; return { o: [c[0] - IC * la / 2 + IC * lb / 2, c[1] - IS * la / 2 - IS * lb / 2], la, lb, IC, IS }; })()
+  }));
   world.appendChild(spritesEl);
   E.forEach((o) => draw(o));
   // ---------- Ebenen (siehe DESIGN.md) ----------
@@ -607,7 +602,9 @@
     return svgS + `<div class="iplants">${pl}</div><div class="thirst" style="left:${R[0] - 14}px;top:${R[1] - 52}px;right:auto">${DROP}</div><div class="pbar" style="left:${F[0] - 30}px;top:${F[1] + h + 8}px;width:60px;right:auto;bottom:auto"><i style="width:${Math.round(b.g * 100)}%"></i></div>`;
   }
   function bedState(i) {
-    const o = beds[i], b = G.beds[i], el = o.el;
+    const o = beds[i], b = G.beds[i], wet = !!b.w || raining;
+    if (o.pxWet !== wet) { o.pxWet = wet; draw(o); }
+    const el = o.el;
     el.classList.toggle("grow", !!b.t && b.g < 1); el.classList.toggle("ripe", !!b.t && b.g >= 1);
     el.classList.toggle("wet", !!b.w || raining); el.classList.toggle("dry", !(b.w || raining));
     el.classList.toggle("hint", (G.q === 0 && i === G.beds.findIndex((x) => !x.t)) || (G.q === 1 && !!b.t && !b.w));
@@ -784,7 +781,7 @@
   const vw = () => view.clientWidth, vh = () => view.clientHeight;
   let S = 1, BASE = 1, Z = 1, zBackT = 0; const cam = { x: P.x, y: P.y - 40 };
   const vel = { x: 0, y: 0 };
-  function scale() { BASE = clamp(Math.min(vw() / 720, vh() / 520), 0.95, 1.9); S = BASE * Z; }
+  function scale() { const b = clamp(Math.min(vw() / 720, vh() / 520), 0.95, 1.9), dpr = devicePixelRatio || 1, n = Math.max(1, Math.round(PIX.PX * b * dpr)); BASE = n / (PIX.PX * dpr); S = BASE * Z; } // ganze Bildschirmpixel pro Kunstpixel: scharfe Pixel
   function clampCam() {
     const hw = vw() / S / 2, hh = vh() / S / 2;
     cam.x = clamp(cam.x, Math.min(hw, W / 2), Math.max(W - hw, W / 2)); cam.y = clamp(cam.y, Math.min(hh, H / 2), Math.max(H - hh, H / 2));

@@ -188,3 +188,16 @@ canvas.ground{pointer-events:none;display:block}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .view,.hud,.hud *{touch-action:none}
 .sheet-bg,.sheet{touch-action:pan-y}
+/* ---------- Pixel-Stil ---------- */
+.pxg,.pxs canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.sp > svg,.sp .iplants > svg{visibility:hidden}
+.pxs{position:relative;display:block}
+.pxs canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.pxs .pxwin{opacity:var(--night);transition:opacity 1s}
+.sp.flipx .pxs{transform:scaleX(-1)}
+.sp.critter .pxs.mov{display:none}.sp.critter.moving .pxs.mov{display:block}.sp.critter.moving .pxs.still{display:none}
+.sp.critter .pxs.still + .pxs.mov{position:absolute;left:0;top:0}
+.ibed.hint > .pxs{animation:bedhint 1.3s ease-in-out infinite}
+.wpet .pet.pix{width:128px;height:112px}
+.pxs canvas.crown{transform-origin:50% 70%}
+.sp > .pxs.tree,.sp > .pxs.bush,.sp > .pxs.flower{transform-origin:50% 100%}

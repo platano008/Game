@@ -1,23 +1,37 @@
 # Design-Code für die Welt
 
 Diese Regeln gelten für jede Änderung an der Karte, den Figuren und allem, was darauf steht.
-Vorbild ist die gezeichnete Stube in Schrägansicht (IMG_5739): ruhige Pastellfarben, braune Linien, die überall gleich dick sind, Details nur angedeutet.
+**Stil: Pixelspiel** (Vorlage: Garten mit Bank, Steg und Hortensien, IMG_5742), weiterhin **Blick von der Ecke** (Schrägansicht).
+
+## 0. Pixel
+
+- Ein Kunstpixel = **2 Weltpixel** (`PIX.PX`). Alles nutzt dieselbe Pixelgröße: Boden, Dinge, Figuren. Keine gemischten Pixelgrößen.
+- Keine Kantenglättung: Boden wird Pixel für Pixel erzeugt (`PIX.ground`), Zeichnungen werden ohne Glättung umgewandelt und auf ihre eigenen Farben eingerastet (`PIX.pixelate`), Bäume und Büsche sind eigene Pixelgrafik (`PIX.tree`).
+- Die Kamera skaliert so, dass ein Kunstpixel immer ganze Bildschirmpixel hat.
+- Bewegtes läuft in wenigen Einzelbildern (Figuren 8 pro Sekunde, Feuer, Rauch, Tiere 4 Bilder).
+- Schrift auf Schildern: Pixelschrift 3×5, Wörter höchstens 5–6 Buchstaben.
+- Farben der Vorlage: Gras `#b5cb92`, Wasser `#7fc2c6`, Weg `#fec691`, Holz `#d39568`, dunkle Linie `#4e3f35`. Kronen aus vielen kleinen Ballen mit gelben Lichtflecken, dunkler Saum unten.
+- Umrisse an Figuren sind farbig (abgedunkelte Nachbarfarbe), nicht schwarz.
+
+## Figuren
+
+- Spielbar in der Welt: **Mira** (rote Haare, weißes Kleid) und **Lotte** (blonde Zöpfe, Schuluniform), `pixchar.js`. 64×56 Pixel, Figur 32×48, Füße auf der untersten Zeile.
+- Arme nie über dem Kopf. Arme sind ein Stück (Ärmel mit dunkler Kante, Hand in Hautfarbe).
 
 Nach jeder Änderung `python3 tests/check.py` laufen lassen (Karte), dazu `tests/det.py` (Karte bleibt gleich) und Bilder anschauen.
 
 ## 1. Linien
 
 - **Gleiche Dicke überall**, gemessen in Weltpixeln, egal wie groß eine Zeichnung skaliert ist:
-  - Umrisse: **2,0 px**, Farbe `#6a4a3a`.
-  - Detaillinien (Bretter, Fugen, Holzmaserung, Falten): **1,35 px**, heller `#8f6d58`.
+  - Umrisse: **etwa ein Kunstpixel** (2,6 Weltpixel vor dem Umwandeln, damit die Linie nach dem Einrasten durchgehend bleibt).
+  - Detaillinien (Bretter, Fugen, Holzmaserung, Falten): heller `#8f6d58`, an den Enden offen.
 - Das macht `lineStyle()` in `welt.js` automatisch beim Zeichnen. Neue Zeichnungen deshalb einfach mit der Linienfarbe `LN` zeichnen und keine Dicken von Hand ausgleichen.
 - Figuren (`pets.js`) bekommen in der Welt `PET_LINE`, damit ihre Umrisse genauso dick sind wie die Karte.
 - Inseln und Terrasse im Boden: Umriss 2,0–2,4 px, keine dickeren Ränder.
 
-## 2. Zeichenstil: wie von Hand
+## 2. Zeichenstil
 
 - Detaillinien hören vor dem Rand auf (an beiden Enden offen), sie sind nur angedeutet.
-- Umrisse haben zwei kleine Lücken, wie bei einem Strich mit dem Stift.
 - Flächen sind flach gefüllt, ohne Verläufe. Schrägansicht: oben hell, linke Seite mittel, rechte Seite dunkel.
 - Holz bekommt Bretter mit versetzten Fugen und kleine Nagelpunkte.
 - Farben gehen durch `TONE()`: etwas weniger Sättigung, etwas heller, leicht warm. Keine knalligen Farben dazumalen.
@@ -27,6 +41,7 @@ Nach jeder Änderung `python3 tests/check.py` laufen lassen (Karte), dazu `tests
 
 - Jedes Ding hat einen **Fußpunkt**: der Punkt, an dem es den Boden berührt. Die Zeichnung muss mit ihrer Unterkante genau dort enden (Baumstamm, Füße, Pfosten).
   - Keine CSS-Regel darf die Zeichnung im Sprite verschieben. (Fehler gefunden: `.tree` aus `garten.css` hat Bäume um ihre ganze Höhe nach unten gerückt.)
+  - Pixelbilder ersetzen das SVG an derselben Stelle und in derselben Größe; der Fußpunkt bleibt gleich.
 - Dinge in Vorderansicht (Bäume, Tiere, Blumen, Figur): weiter unten auf dem Bildschirm heißt weiter vorne.
 - Feste Dinge in Schrägansicht (Haus, Schuppen, Beete, Steine …) sind Kisten mit Grundfläche. Etwas steht davor, wenn es **vor einer der beiden vorderen Seiten** steht (`inFront()`), sonst dahinter. Das gilt für die Figur, Tiere und alles Feste. Erledigt `depthZ()`.
 - Was sich bewegt (Figur, Tiere), wechselt die Ebene laufend während der Bewegung, nicht erst am Ziel.
