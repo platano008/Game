@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chemie Quiz</title>
+<title>Garten</title>
 <link rel="stylesheet" href="style.css?v=1796799208">
 <style>
   html,body{height:100%;overflow:hidden}
@@ -22,9 +22,9 @@
 <body>
 <div class="start">
   <div class="menu">
-    <h1>Chemie Quiz</h1>
-    <a class="step cur" href="play.html">
-      <span class="card"><span class="txt">Mitspielen<small>Übungen, Molekül-Baukasten &amp; Quiz</small></span><span class="go">→</span></span></a>
+    <h1>Mein Garten</h1>
+    <a class="step cur" href="garten.html">
+      <span class="card"><span class="txt">In den Garten<small id="gtxt">Säen, gießen, ernten – ganz entspannt</small></span><span class="go">→</span></span></a>
     <a class="step avatar" href="play.html?avatar">
       <span class="card"><span class="txt">Avatar bearbeiten<small id="avtxt">Foto, Name, Rahmen &amp; Begleiter</small></span><span class="go">→</span></span></a>
   </div>
@@ -37,6 +37,7 @@
 <script>
   if (LOCAL_MODE) document.querySelectorAll("a.step").forEach((a) => { const u = new URL(a.href); u.searchParams.set("local", "1"); a.href = u.href; });
   const me = loadProfile();
+  try { const g = JSON.parse(localStorage.getItem("game-garten") || "null"); if (g && g.xp) document.getElementById("gtxt").textContent = "Weiter geht's – " + g.coins + " Blüten-Taler"; } catch (e) {}
   if (me) document.getElementById("avtxt").textContent = "Du spielst als " + me.name + ".";
   // Begleiter laufen frei herum (der eigene mit Namen) und weichen Titel und Knöpfen aus
   const mine = me && me.pet ? me.pet : null;
