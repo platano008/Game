@@ -158,3 +158,12 @@ canvas.ground{pointer-events:none;display:block}
 @keyframes glint{0%,100%{opacity:.3}50%{opacity:1}}
 .sp.duck{transition:left 4s ease-in-out,top 4s ease-in-out}
 .view{background:#bfe6f1}
+
+.sp.tl{transform:none}
+.ibed .iplants{position:absolute;inset:0;pointer-events:none}
+.ibed .soil{transition:fill 1s}
+.ibed.wet .soil{fill:#553f35}
+.ibed.hint > svg{animation:bedhint 1.3s ease-in-out infinite}
+@keyframes bedhint{50%{filter:drop-shadow(0 0 7px #f3a6b5) drop-shadow(0 0 2px #f3a6b5)}}
+.ibed .iplants.pop svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.ibed .pbar{height:7px}

@@ -23,7 +23,7 @@
   document.documentElement.style.setProperty("--night", 0);
 
   // ---------- Spielstand ----------
-  const fresh = () => ({ x: 1520, y: 1420, inv: {}, seen: {}, seeds: ["radieschen", "tulpe"], beds: Array.from({ length: 6 }, () => ({ t: null, g: 0, w: 0 })), q: 0, qBase: {}, cnt: {}, flags: {}, tod: 0.1, picked: {}, rainIn: 320, mail: 1 });
+  const fresh = () => ({ x: 1560, y: 1420, inv: {}, seen: {}, seeds: ["radieschen", "tulpe"], beds: Array.from({ length: 6 }, () => ({ t: null, g: 0, w: 0 })), q: 0, qBase: {}, cnt: {}, flags: {}, tod: 0.1, picked: {}, rainIn: 320, mail: 1 });
   let G = (() => { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.beds) return Object.assign(fresh(), s); } catch (e) {} return fresh(); })();
   const save = () => { G.x = P.x; G.y = P.y; try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
 
@@ -37,7 +37,7 @@
   addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
   const head = (t, sub) => `<div class="sheet-head"><h2>${t}</h2><div class="sub">${sub}</div><button class="g-btn x">✕</button></div>`;
 
-  // ---------- Inseln & Begehbarkeit ----------
+  // ---------- Inseln & Begehbarkeit (diagonal angeordnet, Blick von der Ecke) ----------
   function curve(pts, step) {
     const out = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -51,10 +51,14 @@
     out.push(pts[pts.length - 1]);
     return out;
   }
+  const IC = ISO.C, IS = ISO.Sn, UA = [IC, IS], UB = [-IC, IS];
+  const T = 430; // Abstand der Inseln entlang der Diagonalen
   const ISL = {
-    hof: { x: 1600, y: 1330, rx: 450, ry: 330, s: 1 }, wiese: { x: 1560, y: 560, rx: 410, ry: 255, s: 2 }, wald: { x: 640, y: 1340, rx: 420, ry: 560, s: 3 },
-    ost: { x: 2580, y: 1300, rx: 380, ry: 330, s: 4 }, obst: { x: 1640, y: 2170, rx: 440, ry: 230, s: 5 }, ruine: { x: 2400, y: 440, rx: 205, ry: 145, s: 6 },
-    baum: { x: 900, y: 470, rx: 125, ry: 88, s: 7 }, fels: { x: 2960, y: 2230, rx: 130, ry: 84, s: 8 }, sand: { x: 900, y: 2260, rx: 160, ry: 72, s: 9 }, seerose: { x: 2320, y: 2060, rx: 100, ry: 64, s: 10 }
+    hof: { x: 1600, y: 1300, rx: 470, ry: 330, s: 1 },
+    wiese: { x: 1600 - 2 * T, y: 1300 - T, rx: 430, ry: 270, s: 2 }, ost: { x: 1600 + 2 * T, y: 1300 - T, rx: 410, ry: 280, s: 4 },
+    wald: { x: 1600 - 2 * T, y: 1300 + T, rx: 470, ry: 380, s: 3 }, obst: { x: 1600 + 2 * T, y: 1300 + T, rx: 420, ry: 270, s: 5 },
+    ruine: { x: 1600, y: 470, rx: 210, ry: 135, s: 6 }, baum: { x: 300, y: 360, rx: 125, ry: 82, s: 7 }, fels: { x: 2980, y: 1320, rx: 120, ry: 80, s: 8 },
+    sand: { x: 1600, y: 2230, rx: 180, ry: 72, s: 9 }, seerose: { x: 300, y: 2270, rx: 100, ry: 62, s: 10 }
   };
   const shape = (o, grow) => Array.from({ length: 80 }, (_, i) => { const a = (i / 80) * Math.PI * 2, k = 1 + 0.06 * Math.sin(3 * a + o.s) + 0.04 * Math.sin(5 * a + o.s * 2) + 0.022 * Math.sin(9 * a + o.s * 3); return [o.x + Math.cos(a) * (o.rx * k + (grow || 0)), o.y + Math.sin(a) * (o.ry * k + (grow || 0))]; });
   Object.values(ISL).forEach((o) => { o.poly = shape(o); o.inner = shape(o, -26); });
@@ -62,23 +66,28 @@
   const inIsl = (o, x, y, inner) => Math.abs(x - o.x) < o.rx * 1.2 && Math.abs(y - o.y) < o.ry * 1.2 && inPoly(inner ? o.inner : o.poly, x, y);
   const onLand = (x, y) => Object.values(ISL).some((o) => inIsl(o, x, y));
   const islandAt = (x, y) => Object.keys(ISL).find((k) => inIsl(ISL[k], x, y));
-  const randIn = (o, inner) => { for (let n = 0; n < 60; n++) { const x = o.x + (R() * 2 - 1) * o.rx, y = o.y + (R() * 2 - 1) * o.ry; if (inIsl(o, x, y, true) && (!inner || inIsl(o, x, y, true))) return [x, y]; } return [o.x, o.y]; };
-  // Ufer entlang einer Linie finden: von a nach b laufen, bis Insel verlassen
-  function shore(o, x, y, dx, dy) { let px = x, py = y; for (let i = 0; i < 400 && inIsl(o, px, py); i++) { px += dx * 4; py += dy * 4; } return [px, py]; }
+  const randIn = (o) => { for (let n = 0; n < 60; n++) { const x = o.x + (R() * 2 - 1) * o.rx, y = o.y + (R() * 2 - 1) * o.ry; if (inIsl(o, x, y, true)) return [x, y]; } return [o.x, o.y]; };
+  function shore(o, x, y, dx, dy) { let px = x, py = y; for (let i = 0; i < 600 && inIsl(o, px, py); i++) { px += dx * 3; py += dy * 3; } return [px, py]; }
   const inR = (r, x, y) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
-  // Brücken (von Ufer zu Ufer), Trittsteine, Steg
+  const segDist = (x, y, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = clamp(((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(x - a[0] - vx * t, y - a[1] - vy * t); };
+  // Brücken entlang der Diagonalen: von Ufer zu Ufer, 40 px in jedes Land hinein
   const BR = {};
+  function mkBridge(id, from, to, d) {
+    const A = ISL[from], B = ISL[to], s0 = shore(A, A.x, A.y, d[0], d[1]), s1 = shore(B, B.x, B.y, -d[0], -d[1]);
+    const a = [s0[0] - d[0] * 44, s0[1] - d[1] * 44], b = [s1[0] + d[0] * 44, s1[1] + d[1] * 44];
+    BR[id] = { a, b, len: Math.hypot(b[0] - a[0], b[1] - a[1]), axis: d[0] * d[1] > 0 ? "a" : "b", land: [s0[0] - d[0] * 70, s0[1] - d[1] * 70] };
+  }
+  mkBridge("nord", "hof", "wiese", [-IC, -IS]); mkBridge("sued", "hof", "obst", [IC, IS]); mkBridge("west", "hof", "wald", [-IC, IS]); mkBridge("ost", "hof", "ost", [IC, -IS]);
   (function () {
-    const v = (id, x, a, b) => { const top = shore(ISL[a], x, ISL[a].y, 0, 1)[1], bot = shore(ISL[b], x, ISL[b].y, 0, -1)[1]; BR[id] = { dir: "v", x, y0: top - 46, y1: bot + 46, cx: x, cy: (top + bot) / 2, len: bot - top + 92, walk: { x0: x - 24, x1: x + 24, y0: top - 60, y1: bot + 60 } }; };
-    const h = (id, y, a, b) => { const l = shore(ISL[a], ISL[a].x, y, 1, 0)[0], r = shore(ISL[b], ISL[b].x, y, -1, 0)[0]; BR[id] = { dir: "h", y, x0: l - 46, x1: r + 46, cx: (l + r) / 2, cy: y, len: r - l + 92, walk: { x0: l - 60, x1: r + 60, y0: y - 22, y1: y + 22 } }; };
-    v("nord", 1600, "wiese", "hof"); h("west", 1360, "wald", "hof"); h("ost", 1300, "hof", "ost"); v("sued", 1640, "hof", "obst");
-    const s0 = shore(ISL.wiese, ISL.wiese.x, 470, 1, -0.28), s1 = shore(ISL.ruine, ISL.ruine.x, 450, -1, 0.06);
-    BR.steine = []; const n = Math.ceil(Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) / 44);
-    for (let i = 0; i <= n; i++) BR.steine.push([s0[0] + (s1[0] - s0[0]) * i / n, s0[1] + (s1[1] - s0[1]) * i / n + 4]);
-    const d = shore(ISL.ost, 2580, ISL.ost.y, 0, 1); BR.steg = { x: 2580, top: d[1] - 40, bot: d[1] + 130, walk: { x0: 2556, x1: 2604, y0: d[1] - 50, y1: d[1] + 118 } };
+    const d = [IC, -IS], s0 = shore(ISL.wiese, ISL.wiese.x, ISL.wiese.y, d[0], d[1]), s1 = shore(ISL.ruine, ISL.ruine.x, ISL.ruine.y, -d[0], -d[1]);
+    BR.steine = []; const n = Math.ceil(Math.hypot(s1[0] - s0[0], s1[1] - s0[1]) / 42);
+    for (let i = 0; i <= n; i++) BR.steine.push([s0[0] + (s1[0] - s0[0]) * i / n, s0[1] + (s1[1] - s0[1]) * i / n + 6]);
+    BR.stweg = { a: [s0[0] - d[0] * 50, s0[1] - d[1] * 50 + 6], b: [s1[0] + d[0] * 50, s1[1] + d[1] * 50 + 6] };
+    const e = shore(ISL.ost, ISL.ost.x, ISL.ost.y, IC, -IS);
+    BR.steg = { a: [e[0] - IC * 50, e[1] + IS * 50], b: [e[0] + IC * 140, e[1] - IS * 140] }; BR.steg.len = Math.hypot(BR.steg.b[0] - BR.steg.a[0], BR.steg.b[1] - BR.steg.a[1]);
   })();
-  const DOCKSPOT = { x: 2580, y: BR.steg.bot - 26 };
-  const BLOCK = []; // zusätzliche Sperren (z. B. Tor im Süden)
+  const DOCKSPOT = { x: BR.steg.b[0] - IC * 26, y: BR.steg.b[1] + IS * 26 + 8 };
+  const BLOCK = [];
 
   // ---------- Sprites ----------
   const E = [];
@@ -87,14 +96,23 @@
   function draw(o, anim) {
     if (!o.el) { o.el = document.createElement("div"); o.el.dataset.i = o.i; spritesEl.appendChild(o.el); }
     const el = o.el;
-    el.className = "sp" + (o.flat ? " flat" : "") + (o.tap ? " tap" : "") + (o.cls ? " " + o.cls : "") + (o.hidden ? " gone" : "");
-    el.style.left = o.x + "px"; el.style.top = o.y + "px"; el.style.width = o.w + "px";
+    el.className = "sp" + (o.flat ? " flat" : "") + (o.tl ? " tl" : "") + (o.tap ? " tap" : "") + (o.cls ? " " + o.cls : "") + (o.hidden ? " gone" : "");
+    if (o.tl) { el.style.left = o.tl[0] + "px"; el.style.top = o.tl[1] + "px"; } else { el.style.left = o.x + "px"; el.style.top = o.y + "px"; }
+    el.style.width = o.w + "px";
     if (o.h) el.style.height = o.h + "px";
     el.style.zIndex = o.z != null ? o.z : Math.round(o.y);
     el.innerHTML = o.html();
     if (anim) { el.classList.remove(anim); void el.offsetWidth; el.classList.add(anim); setTimeout(() => el.classList.remove(anim), 800); }
   }
   const S0 = (kind, x, y, w, html, foot, extra) => add(Object.assign({ kind, x, y, w, html, foot }, extra || {}));
+  // Schräg gezeichnete Dinge: Platz über die Mitte der Grundfläche (cx, cy)
+  function isoPut(kind, cx, cy, fn, extra) {
+    fn(); const d = ISO.last, gx = d.pad + d.lb * IC + IC * (d.la - d.lb) / 2, gy = d.pad + d.top + IS * (d.la + d.lb) / 2;
+    const o = add(Object.assign({ kind, x: cx - (gx - d.w / 2), y: cy - (gy - d.h), w: d.w, html: fn, iso: d, gc: [cx, cy], z: Math.round(cy + IS * (d.la + d.lb) / 2 - 6) }, extra || {}));
+    return o;
+  }
+  // Punkt auf der Grundfläche: u entlang la (nach rechts unten), v entlang lb (nach links unten), 0..1
+  const gp = (o, u, v, grow) => { const d = o.iso, la = d.la + (grow || 0), lb = d.lb + (grow || 0); return [o.gc[0] + IC * la * (u - 0.5) - IC * lb * (v - 0.5), o.gc[1] + IS * la * (u - 0.5) + IS * lb * (v - 0.5)]; };
 
   // ---------- Welt ----------
   const trees = [];
@@ -105,90 +123,104 @@
     o.tap = () => shakeTree(o); trees.push(o); return o;
   }
   const bush = (x, y, k) => S0("bush", x, y, 96, () => WS.bush(false, k), [70, 20]);
-  const rock = (x, y, v, w) => S0("rock", x, y, w || (v === 2 ? 52 : 70), () => WS.rock(v), v === 2 ? [40, 14] : [56, 16]);
-  // Ufer-Deko: Schilf und Steine knapp im Wasser rund um eine Insel
-  function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.walk && inR({ x0: b.walk.x0 - 60, x1: b.walk.x1 + 60, y0: b.walk.y0 - 60, y1: b.walk.y1 + 60 }, x, y))) continue; const k = pick(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else S0("stone", x, y - 10, 46 + R() * 20, () => WS.stone(R() < 0.5), null, { flat: true, z: 1 }); } }
+  const rock = (x, y, v, extra) => isoPut("rock", x, y, () => ISO.rock(v), Object.assign({ block: 1 }, extra || {}));
+  function shoreDeco(o, n, kinds) { for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, p = o.poly[Math.floor((a / (Math.PI * 2)) * o.poly.length)], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy), x = p[0] + (dx / d) * 18, y = p[1] + (dy / d) * 12 + 14; if (Object.values(BR).some((b) => b.a && segDist(x, y, b.a, b.b) < 90) || near(x, y, BR.steine, 70)) continue; const k = pick(kinds); if (k === "reed") S0("reed", x, y, 42, () => WS.reed(), null); else isoPut("slab", x, y - 6, () => ISO.slab(R() < 0.5), { z: 1 }); } }
 
-  // Brücken
+  // Brücken & Steg (schräg)
   const bridges = {};
-  ["nord", "sued"].forEach((id) => { const b = BR[id]; bridges[id] = add({ kind: "bridge", x: b.cx, y: b.cy, w: 84, flat: true, z: 2, html: () => WS.bridgeV(b.len) }); });
-  ["west", "ost"].forEach((id) => { const b = BR[id]; bridges[id] = add({ kind: "bridge", x: b.cx, y: b.cy, w: b.len, flat: true, z: 2, html: () => WS.bridgeH(b.len, id === "west" || !!G.flags.bridge), tap: id === "ost" ? () => { if (!G.flags.bridge) goThen(b.x0 + 30, b.cy + 4, () => say("Die Brücke ist kaputt. Ich brauche Holz.", 2800)); } : null }); });
+  function bridgeSprite(id, ok, wd) {
+    const b = BR[id], ax = b.axis; const svgOf = () => ISO.bridge(b.len, typeof ok === "function" ? ok() : ok, ax, wd); svgOf();
+    const d = ISO.last, o0 = [d.pad + d.lb * IC, d.pad + d.top];
+    const startLocal = ax === "a" ? [o0[0] + UB[0] * d.lb / 2, o0[1] + UB[1] * d.lb / 2] : [o0[0] + UA[0] * d.la / 2, o0[1] + UA[1] * d.la / 2];
+    const top = b.a[1] < b.b[1] ? b.a : b.b;
+    return add({ kind: "bridge", tl: [top[0] - startLocal[0], top[1] - startLocal[1]], x: (b.a[0] + b.b[0]) / 2, y: (b.a[1] + b.b[1]) / 2, w: d.w, z: 2, html: svgOf });
+  }
+  ["nord", "sued", "west"].forEach((id) => (bridges[id] = bridgeSprite(id, true)));
+  bridges.ost = bridgeSprite("ost", () => !!G.flags.bridge); bridges.ost.tap = () => { if (!G.flags.bridge) goThen(BR.ost.land[0], BR.ost.land[1], () => say("Die Brücke ist kaputt. Ich brauche Holz.", 2800)); };
   const bridge = bridges.ost;
-  BR.steine.forEach(([x, y], i) => S0("stone", x, y, 50, () => WS.stone(i % 2), null, { flat: true, z: 2 }));
-  S0("steg", BR.steg.x, (BR.steg.top + BR.steg.bot) / 2, 84, () => WS.bridgeV(BR.steg.bot - BR.steg.top), null, { flat: true, z: 2, tap: () => (G.flags.bridge ? fishTap() : null) });
-  const bramble = S0("bramble", BR.west.cx, BR.west.cy + 30, 150, () => WS.bramble(), null, { tap: () => goThen(BR.west.x1 - 20, BR.west.cy + 8, () => say("Zu viele Dornen … ich brauche eine Gartenschere.", 3000)) });
+  BR.steg.axis = "b"; const steg = bridgeSprite("steg", true, 50); steg.tap = () => (G.flags.bridge ? fishTap() : null);
+  BR.steine.forEach(([x, y], i) => isoPut("stone", x, y, () => ISO.slab(i % 2), { z: 2 }));
+  const bramble = S0("bramble", (BR.west.a[0] + BR.west.b[0]) / 2, (BR.west.a[1] + BR.west.b[1]) / 2 + 34, 150, () => WS.bramble(), null, { tap: () => goThen(BR.west.land[0], BR.west.land[1], () => say("Zu viele Dornen … ich brauche eine Gartenschere.", 3000)) });
   if (G.flags.forest) bramble.hidden = true;
-  const southGate = S0("gate", 1640, BR.sued.y0 + 92, 112, () => WS.gate(false), null, { tap: () => goThen(1640, BR.sued.y0 + 40, () => say("Die Obstinsel öffnet bald … 🍎", 2600)) });
-  BLOCK.push({ x0: 1590, x1: 1690, y0: BR.sued.y0 + 60, y1: BR.sued.y1 + 80 });
-  S0("sign", 1730, BR.sued.y0 + 40, 74, () => WS.sign("OBST · BALD"), [10, 8]);
+  const gpos = [BR.sued.a[0] + IC * 70, BR.sued.a[1] + IS * 70];
+  isoPut("gate", gpos[0], gpos[1], () => ISO.gate("b"), { tap: () => goThen(gpos[0] - IC * 70, gpos[1] - IS * 70, () => say("Die Obstinsel öffnet bald … 🍎", 2600)) });
+  BLOCK.push({ seg: [BR.sued.a, BR.sued.b] });
+  S0("sign", gpos[0] - 90, gpos[1] - 10, 74, () => WS.sign("OBST · BALD"), [10, 8]);
 
   // 1 · Hof-Insel
-  const house = S0("house", 1420, 1300, 300, () => WS.house({ vase: G.flags.vase, lights: G.flags.lights, roses: true }), [262, 84], { tap: () => goThen(1420, 1338, houseTap) });
-  S0("woodpile", 1240, 1318, 84, () => WS.woodpile(), [78, 18], { tap: () => goThen(1240, 1350, () => { face(1240); say("Schön ordentlich gestapelt 🪵", 1800); hold(1800); }) });
-  S0("barrel", 1636, 1290, 46, () => WS.barrel(), [40, 14]);
-  S0("shed", 1850, 1185, 124, () => WS.shed(), [106, 34], { tap: () => goThen(1850, 1222, () => { anim("walkup"); say("Hier wohnen Rechen und Gießkanne.", 2000); hold(2000); }) });
-  S0("clothes", 1650, 1160, 200, () => WS.clothes(), null);
-  tree(1290, 1505, "tree", 2, 1.15);
-  S0("bench", 1370, 1548, 100, () => WS.bench(), [88, 14], { tap: () => goThen(1370, 1562, () => { anim("sleep"); hold(6000, () => anim("yawn")); }) });
-  const beds = [];
-  [[1702, 1336], [1824, 1336], [1946, 1336], [1702, 1454], [1824, 1454], [1946, 1454]].forEach(([x, y], i) => beds.push(add({ kind: "bed", x, y, w: 112, h: 92, foot: [112, 50], cls: "plot", bed: i, html: () => bedHTML(i), tap: () => bedTap(i) })));
-  const strl = S0("lights", 1824, 1268, 400, () => WS.strlights(), null, { hidden: !G.flags.lights });
-  [[1700, 1532], [1822, 1532], [1944, 1528], [1300, 1362], [1530, 1366]].forEach(([x, y], k) => S0("border", x, y, 100, () => WS.border(k), null));
-  const mailbox = S0("mail", 1676, 1584, 40, () => WS.mailbox(G.mail), [16, 10], { tap: () => goThen(1652, 1606, () => { face(1676); anim("think"); setTimeout(() => { G.mail = 0; draw(mailbox); questSheet(); anim("idle"); }, 700); }) });
-  S0("signpost", 1520, 1592, 124, () => WS.signpost(), [14, 8], { tap: () => goThen(1520, 1620, () => { anim("look"); say("Wiese ↑  Seeinsel →  Wald ←  Obst ↓", 2600); hold(2600); }) });
-  tree(1235, 1170, "tree", 1, 1.05); tree(1990, 1215, "tree", 0, 0.9); bush(1215, 1470, true); bush(2000, 1560, false); bush(1460, 1050, true); rock(1180, 1580, 1); rock(2050, 1420, 0, 56);
-  shoreDeco(ISL.hof, 14, ["reed", "reed", "stone"]);
-  const lanterns = [[BR.nord.x + 52, BR.nord.y1 - 40], [BR.west.x1 - 30, BR.west.cy - 46], [BR.ost.x0 + 30, BR.ost.cy - 46], [BR.ost.x1 - 30, BR.ost.cy - 46], [BR.west.x0 + 40, BR.west.cy - 46], [BR.steg.x - 52, BR.steg.top + 10], [1580, 1470]].map(([x, y]) => S0("lantern", x, y, 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge }));
+  const H0 = ISL.hof;
+  const house = isoPut("house", H0.x, H0.y - 190, () => ISO.house({ vase: G.flags.vase, lights: G.flags.lights, roses: true }), { block: 1 });
+  const door = gp(house, 1.22, 0.5);
+  house.tap = () => goThen(door[0], door[1], houseTap);
+  isoPut("woodpile", H0.x - 250, H0.y - 120, () => ISO.woodpile(), { block: 1, tap: () => goThen(H0.x - 220, H0.y - 60, () => { face(H0.x - 250); say("Schön ordentlich gestapelt 🪵", 1800); hold(1800); }) });
+  const shed = isoPut("shed", H0.x + 250, H0.y - 150, () => ISO.shed(), { block: 1 }); const shedDoor = gp(shed, 1.3, 0.5); shed.tap = () => goThen(shedDoor[0], shedDoor[1], () => { anim("walkup"); say("Hier wohnen Rechen und Gießkanne.", 2000); hold(2000); });
+  S0("barrel", H0.x + 120, H0.y - 60, 46, () => WS.barrel(), [40, 14]);
+  const beds = [], BED0 = [H0.x + 230, H0.y - 10];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { const cx = BED0[0] + UA[0] * 150 * c + UB[0] * 104 * r, cy = BED0[1] + UA[1] * 150 * c + UB[1] * 104 * r, i = beds.length; beds.push(isoPut("bed", cx, cy, () => bedHTML(i), { cls: "plot ibed", bed: i, block: 1, tap: () => bedTap(i) })); }
+  const strl = isoPut("lights", BED0[0] + 20, BED0[1] - 60, () => ISO.strlights(), { hidden: !G.flags.lights, z: Math.round(BED0[1] - 40) });
+  isoPut("clothes", H0.x - 60, H0.y + 230, () => ISO.clothes(), {});
+  tree(H0.x - 300, H0.y + 120, "tree", 2, 1.1);
+  isoPut("bench", H0.x - 220, H0.y + 190, () => ISO.bench(), { block: 1, tap: () => { const p = gp(E.find((o) => o.kind === "bench"), 0.5, 1.6); goThen(p[0], p[1], () => { anim("sleep"); hold(6000, () => anim("yawn")); }); } });
+  const plaza = [H0.x - 40, H0.y + 70];
+  const mailbox = isoPut("mail", plaza[0] + 70, plaza[1] - 10, () => ISO.mailbox(G.mail), { tap: () => goThen(plaza[0] + 50, plaza[1] + 20, () => { face(plaza[0] + 70); anim("think"); setTimeout(() => { G.mail = 0; draw(mailbox); questSheet(); anim("idle"); }, 700); }) });
+  S0("signpost", plaza[0] - 50, plaza[1] - 10, 124, () => WS.signpost(), [14, 8], { tap: () => goThen(plaza[0] - 50, plaza[1] + 20, () => { anim("look"); say("Wiese ↖  Seeinsel ↗  Wald ↙  Obst ↘", 2600); hold(2600); }) });
+  [[H0.x - 80, H0.y - 40], [H0.x + 300, H0.y + 230]].forEach(([x, y], k) => S0("border", x, y, 100, () => WS.border(k), null));
+  tree(H0.x + 380, H0.y + 120, "tree", 0, 0.9); tree(H0.x - 380, H0.y - 40, "tree", 1, 1); bush(H0.x + 120, H0.y + 260, true); bush(H0.x - 400, H0.y + 120, false); rock(H0.x + 40, H0.y + 290, 1);
+  shoreDeco(H0, 12, ["reed", "reed", "reed", "stone"]);
+  const lanterns = ["nord", "sued", "west", "ost"].map((id) => { const b = BR[id], p = [b.land[0] + (b.axis === "a" ? -IC : IC) * 0 + 40 * (id === "nord" || id === "west" ? 1 : -1) * 0, b.land[1] - 26]; return S0("lantern", p[0] + 38, p[1], 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge }); }).concat([S0("lantern", BR.steg.a[0] + 30, BR.steg.a[1] - 30, 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge }), S0("lantern", plaza[0], plaza[1] - 50, 36, () => WS.lantern(), [10, 8], { hidden: !G.flags.bridge })]);
   // 2 · Wiese
-  [[1380, 396], [1440, 386], [1500, 392]].forEach(([x, y]) => S0("hive", x, y, 50, () => WS.hive(), [42, 14], { tap: () => goThen(x, y + 40, () => { anim("look"); say("Summ summ 🐝", 1800); hold(1800); }) }));
-  tree(1735, 530, "tree", 1, 1.7);
-  S0("picnic", 1836, 610, 130, () => WS.picnic(), null, { flat: true, z: 3, tap: () => goThen(1810, 650, () => { face(1860); anim("love"); say("Picknick mit Aussicht 🧺", 2200); hold(2800, () => { anim("yawn"); hold(2400); }); }) });
-  tree(1235, 470, "tree", 2, 0.95); tree(1910, 470, "tree", 0, 0.85); bush(1290, 700, true); rock(1640, 372, 1); rock(1210, 620, 2);
-  shoreDeco(ISL.wiese, 12, ["reed", "stone", "reed"]);
+  const WI = ISL.wiese;
+  [[-200, -140], [-140, -160], [-80, -170]].forEach(([dx, dy]) => isoPut("hive", WI.x + dx, WI.y + dy, () => ISO.hive(), { block: 1, tap: () => goThen(WI.x + dx, WI.y + dy + 50, () => { anim("look"); say("Summ summ 🐝", 1800); hold(1800); }) }));
+  tree(WI.x + 130, WI.y - 60, "tree", 1, 1.7);
+  const picnic = isoPut("picnic", WI.x + 250, WI.y + 30, () => ISO.picnic(), { z: 3 }); picnic.tap = () => { const p = gp(picnic, 0.5, 1.4); goThen(p[0], p[1], () => { face(picnic.gc[0]); anim("love"); say("Picknick mit Aussicht 🧺", 2200); hold(2800, () => { anim("yawn"); hold(2400); }); }); };
+  tree(WI.x - 320, WI.y - 20, "tree", 2, 0.95); tree(WI.x + 320, WI.y - 130, "tree", 0, 0.85); bush(WI.x - 260, WI.y + 150, true); rock(WI.x + 60, WI.y - 210, 1); rock(WI.x - 340, WI.y + 70, 2);
+  shoreDeco(WI, 10, ["reed", "stone", "reed", "reed"]);
   // Ruinen-Inselchen
-  const dolmen = S0("dolmen", 2400, 500, 190, () => WS.dolmen(), [150, 24], { tap: () => goThen(2400, 530, () => { anim("dance"); say("Uralte Steine … sie glitzern ✨", 2400); sparks(2400, 420, 10); hold(3000); }) });
-  rock(2275, 430, 2); rock(2530, 410, 2); S0("ruinwall", 2330, 560, 140, () => WS.ruinwall(), [124, 20]); bush(2500, 545, true);
-  shoreDeco(ISL.ruine, 6, ["stone", "reed"]);
+  const RU = ISL.ruine;
+  const dolmen = isoPut("dolmen", RU.x + 10, RU.y + 10, () => ISO.dolmen(), { block: 1 }); dolmen.tap = () => { const p = gp(dolmen, 0.5, 1.5); goThen(p[0], p[1], () => { anim("dance"); say("Uralte Steine … sie glitzern ✨", 2400); sparks(RU.x, RU.y - 60, 10); hold(3000); }); };
+  rock(RU.x - 130, RU.y - 20, 2); rock(RU.x + 140, RU.y - 40, 2); isoPut("ruinwall", RU.x - 60, RU.y + 80, () => ISO.ruinwall(), { block: 1 }); bush(RU.x + 120, RU.y + 80, true);
+  shoreDeco(RU, 6, ["stone", "reed"]);
   // Baum-Inselchen mit Nest
-  tree(900, 520, "tree", 2, 1.25); S0("nest", 905, 358, 54, () => WS.nest(), null, { z: 900 });
+  tree(ISL.baum.x, ISL.baum.y + 40, "tree", 2, 1.25); S0("nest", ISL.baum.x + 5, ISL.baum.y - 118, 54, () => WS.nest(), null, { z: 900 });
   // 3 · Wald
-  const CLEAR = { x: 600, y: 1360, r: 175 };
-  const fire = S0("fire", 620, 1372, 92, () => WS.campfire(!!G.flags.fire), [70, 20], { tap: () => goThen(556, 1376, campTap) });
-  S0("log", 622, 1300, 74, () => WS.logseat(), [64, 14]); S0("log", 704, 1428, 74, () => WS.logseat(), [64, 14]);
-  S0("tent", 470, 1300, 130, () => WS.tent(), [112, 28], { tap: () => goThen(470, 1338, () => { anim("walkup"); say("Mein kleines Zelt ⛺", 1800); hold(1800); }) });
-  S0("fairy", 520, 1030, 120, () => WS.fairy(), null, { flat: true, z: 2, tap: () => goThen(520, 1080, () => { anim("dance"); say("Ein Feenring! ✨", 2000); hold(3000); }) });
-  S0("log2", 720, 1690, 150, () => WS.log(), [134, 22]);
-  [[380, 1200], [770, 1050], [450, 1650], [300, 1480]].forEach(([x, y]) => S0("stump", x, y, 56, () => WS.stump(), [44, 14]));
-  const TRAIL = curve([[BR.west.x0, 1360], [900, 1366], [780, 1370], [700, 1366]], 20);
+  const WA = ISL.wald, CLEAR = { x: WA.x + 60, y: WA.y - 20, r: 170 };
+  const fire = S0("fire", CLEAR.x + 20, CLEAR.y + 12, 92, () => WS.campfire(!!G.flags.fire), [70, 20], { tap: () => goThen(CLEAR.x - 44, CLEAR.y + 16, campTap) });
+  isoPut("log", CLEAR.x + 10, CLEAR.y - 70, () => ISO.log(80), { block: 1 }); isoPut("log", CLEAR.x + 110, CLEAR.y + 60, () => ISO.log(70), { block: 1 });
+  const tent = isoPut("tent", CLEAR.x - 140, CLEAR.y - 70, () => ISO.tent(), { block: 1 }); tent.tap = () => { const p = gp(tent, 1.35, 0.5); goThen(p[0], p[1], () => { anim("walkup"); say("Mein kleines Zelt ⛺", 1800); hold(1800); }); };
+  S0("fairy", WA.x - 160, WA.y - 230, 120, () => WS.fairy(), null, { flat: true, z: 2, tap: () => goThen(WA.x - 160, WA.y - 180, () => { anim("dance"); say("Ein Feenring! ✨", 2000); hold(3000); }) });
+  isoPut("log2", WA.x + 120, WA.y + 230, () => ISO.log(140), { block: 1 });
+  const TRAIL = curve([BR.west.b, [WA.x + 300, WA.y - 70], [CLEAR.x + 90, CLEAR.y - 10]], 20);
   const forestTrees = [];
-  for (let n = 0; n < 1400 && forestTrees.length < 58; n++) {
-    const [x, y] = [ISL.wald.x + (R() * 2 - 1) * ISL.wald.rx, ISL.wald.y + (R() * 2 - 1) * ISL.wald.ry];
-    if (!inIsl(ISL.wald, x, y, true) || Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.15) < CLEAR.r + 50 || near(x, y, TRAIL, 80) || near(x, y, [[520, 1030], [720, 1690]], 110)) continue;
+  for (let n = 0; n < 1600 && forestTrees.length < 52; n++) {
+    const [x, y] = [WA.x + (R() * 2 - 1) * WA.rx, WA.y + (R() * 2 - 1) * WA.ry];
+    if (!inIsl(WA, x, y, true) || Math.hypot(x - CLEAR.x, (y - CLEAR.y) * 1.2) < CLEAR.r + 60 || near(x, y, TRAIL, 80) || near(x, y, [[WA.x - 160, WA.y - 230], [WA.x + 120, WA.y + 230]], 110)) continue;
     if (forestTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 100)) continue;
     forestTrees.push([x, y]);
     tree(x, y, R() < 0.3 ? "pine" : "tree", R() < 0.12 ? 3 : R() < 0.6 ? 1 : 0, 0.9 + R() * 0.3);
   }
-  for (let i = 0; i < 40; i++) { const [x, y] = randIn(ISL.wald); if (near(x, y, TRAIL, 50) || near(x, y, forestTrees, 40)) continue; S0("fern", x, y, 44 + R() * 18, () => WS.fern(), null); }
-  [[700, 1520, 1], [380, 1120, 0], [820, 1780, 2]].forEach(([x, y, v]) => rock(x, y, v));
-  shoreDeco(ISL.wald, 16, ["reed", "stone", "reed"]);
-  // 4 · Seeinsel (Osten)
-  tree(2790, 1170, "willow"); [[2480, 1080], [2600, 1050], [2400, 1160], [2860, 1340], [2720, 1060]].forEach(([x, y]) => tree(x, y, "birch", 0, 0.9 + R() * 0.25));
-  tree(2350, 1440, "tree", 3); tree(2800, 1500, "pine"); bush(2460, 1520, true); bush(2700, 1580, false); rock(2900, 1180, 1); rock(2330, 1260, 2);
-  S0("bench", 2700, 1440, 100, () => WS.bench(), [88, 14], { tap: () => goThen(2700, 1456, () => { anim("walkdown"); say("Was für ein Ausblick aufs Wasser …", 2400); hold(2600, () => { anim("sleep"); hold(5000); }); }) });
-  S0("boat", BR.steg.x + 74, BR.steg.bot - 30, 120, () => WS.boat(), null, { flat: true, z: 3 });
-  shoreDeco(ISL.ost, 14, ["reed", "reed", "stone"]);
-  const ducks = [0, 1, 2].map((k) => add({ kind: "duck", x: 2580 + (k - 1) * 120, y: BR.steg.bot + 90 + k * 20, w: 48, flat: true, z: 4, cls: "duck", html: () => WS.duck(), hidden: !G.flags.ducks }));
-  // 5 · Obstinsel (noch zu)
-  for (let row = 0; row < 2; row++) for (let x = 1330 + row * 70; x < 1980; x += 150) tree(x, 2130 + row * 100, "tree", 3, 0.95).tap = null;
-  shoreDeco(ISL.obst, 8, ["reed", "stone"]);
+  for (let i = 0; i < 36; i++) { const [x, y] = randIn(WA); if (near(x, y, TRAIL, 50) || near(x, y, forestTrees, 40)) continue; S0("fern", x, y, 44 + R() * 18, () => WS.fern(), null); }
+  rock(WA.x - 300, WA.y + 60, 1); rock(WA.x + 280, WA.y + 150, 0); rock(WA.x - 60, WA.y + 300, 2);
+  shoreDeco(WA, 12, ["reed", "stone", "reed", "reed"]);
+  // 4 · Seeinsel
+  const OS = ISL.ost;
+  tree(OS.x + 150, OS.y - 150, "willow"); [[-160, -110], [-50, -170], [-250, -20], [250, 60], [80, -200]].forEach(([dx, dy]) => tree(OS.x + dx, OS.y + dy, "birch", 0, 0.9 + R() * 0.25));
+  tree(OS.x - 220, OS.y + 160, "tree", 3); tree(OS.x + 80, OS.y + 200, "pine"); bush(OS.x - 60, OS.y + 210, true); bush(OS.x + 300, OS.y + 160, false); rock(OS.x - 300, OS.y + 60, 1); rock(OS.x - 120, OS.y - 30, 2);
+  const obench = isoPut("bench", OS.x + 60, OS.y + 60, () => ISO.bench(), { block: 1 }); obench.tap = () => { const p = gp(obench, 0.5, 1.7); goThen(p[0], p[1], () => { anim("walkup"); say("Was für ein Ausblick aufs Wasser …", 2400); hold(2600, () => { anim("sleep"); hold(5000); }); }); };
+  S0("boat", BR.steg.b[0] + 10, BR.steg.b[1] + 70, 120, () => WS.boat(), null, { flat: true, z: 3 });
+  shoreDeco(OS, 12, ["reed", "reed", "reed", "stone"]);
+  const ducks = [0, 1, 2].map((k) => add({ kind: "duck", x: BR.steg.b[0] + 80 + k * 60, y: BR.steg.b[1] + 40 + k * 30, w: 48, flat: true, z: 4, cls: "duck", html: () => WS.duck(), hidden: !G.flags.ducks }));
+  // 5 · Obstinsel (noch zu): Apfelbäume in schrägen Reihen
+  const OB = ISL.obst;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = OB.x - 230 + UA[0] * 120 * c + UB[0] * 110 * r + 120, y = OB.y - 150 + UA[1] * 120 * c + UB[1] * 110 * r; if (inIsl(OB, x, y, true)) tree(x, y, "tree", 3, 0.9).tap = null; }
+  shoreDeco(OB, 8, ["reed", "stone"]);
   // Kleine Inseln & Wasser
-  rock(2930, 2220, 1, 90); rock(3010, 2250, 2); S0("bird", 2985, 2185, 30, () => WS.bird("#e58a4a"), null);
-  S0("crab", 860, 2270, 40, () => WS.crab(), null, { cls: "critter" }); [[930, 2280], [990, 2250], [820, 2240]].forEach(([x, y]) => S0("shell", x, y, 24, () => WS.shell(), null));
-  S0("lilies", 2320, 2068, 110, () => WS.lilies(5), null, { flat: true, z: 2 }); S0("frog", 2300, 2050, 52, () => WS.frog(), null, { flat: true, z: 3 }); shoreDeco(ISL.seerose, 5, ["reed"]);
-  [[1150, 900, 4], [2120, 820, 5], [1180, 1960, 4], [2200, 1660, 3], [2980, 900, 5], [400, 640, 4], [260, 2000, 3], [2050, 2300, 4]].forEach(([x, y, n]) => S0("lilies", x, y, 110, () => WS.lilies(n), null, { flat: true, z: 1 }));
-  [[1150, 2050], [2720, 680], [300, 300]].forEach(([x, y]) => S0("driftlog", x, y, 110, () => WS.driftlog(), null, { flat: true, z: 1 }));
-  const sail = S0("sail", 2150, 1880, 80, () => WS.sailboat(), null, { flat: true, z: 5 });
-  S0("turtle", 2240, 1700, 54, () => WS.turtle(), null, { flat: true, z: 3 });
+  rock(ISL.fels.x - 20, ISL.fels.y + 10, 1); rock(ISL.fels.x + 60, ISL.fels.y + 20, 2); S0("bird", ISL.fels.x + 20, ISL.fels.y - 40, 30, () => WS.bird("#e58a4a"), null);
+  S0("crab", ISL.sand.x - 40, ISL.sand.y + 10, 40, () => WS.crab(), null); [[30, 20], [90, -10], [-110, -20]].forEach(([dx, dy]) => S0("shell", ISL.sand.x + dx, ISL.sand.y + dy, 24, () => WS.shell(), null));
+  S0("lilies", ISL.seerose.x, ISL.seerose.y + 8, 110, () => WS.lilies(5), null, { flat: true, z: 2 }); S0("frog", ISL.seerose.x - 20, ISL.seerose.y - 10, 52, () => WS.frog(), null, { flat: true, z: 3 }); shoreDeco(ISL.seerose, 5, ["reed"]);
+  [[1600, 860, 4], [700, 1300, 5], [2500, 1300, 4], [1600, 1760, 3], [2900, 600, 5], [300, 900, 4], [2300, 2200, 3], [900, 2300, 4]].forEach(([x, y, n]) => S0("lilies", x, y, 110, () => WS.lilies(n), null, { flat: true, z: 1 }));
+  [[1150, 2050], [2650, 400], [500, 640]].forEach(([x, y]) => S0("driftlog", x, y, 110, () => WS.driftlog(), null, { flat: true, z: 1 }));
+  const sail = S0("sail", 2200, 2200, 80, () => WS.sailboat(), null, { flat: true, z: 5 });
+  S0("turtle", 1220, 1760, 54, () => WS.turtle(), null, { flat: true, z: 3 });
 
   // Sammelsachen (wachsen nach)
   const COLLECT = [];
@@ -200,57 +232,49 @@
     if (kind !== "berry" && G.picked[id]) o.hidden = true;
     COLLECT.push(o); return o;
   }
-  const DRIFTS = [[1330, 570, 110, 60, "rosa"], [1500, 710, 90, 40, "gelb"], [1760, 700, 80, 42, "blau"], [1450, 470, 70, 36, "weiss"]];
+  const DRIFTS = [[WI.x - 220, WI.y + 10, 110, 60, "rosa"], [WI.x - 40, WI.y + 140, 90, 40, "gelb"], [WI.x + 160, WI.y + 140, 80, 42, "blau"], [WI.x - 60, WI.y - 80, 70, 36, "weiss"]];
   DRIFTS.forEach(([cx, cy, rx, ry, c]) => { for (let i = 0; i < 5; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 0.9; collectible("wild", cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, { color: c }); } });
-  [[2520, 1380, "gelb"], [2650, 1250, "rosa"], [2420, 1340, "blau"], [1260, 1420, "rosa"], [2000, 1620, "gelb"], [2380, 380, "weiss"]].forEach(([x, y, c]) => collectible("wild", x, y, { color: c }));
-  const nearTree = () => { for (let n = 0; n < 20; n++) { const t = pick(forestTrees), x = t[0] + (R() < 0.5 ? -1 : 1) * (40 + R() * 30), y = t[1] + 10 + R() * 30; if (inIsl(ISL.wald, x, y, true)) return [x, y]; } return [CLEAR.x + 80, CLEAR.y + 140]; };
+  [[OS.x - 60, OS.y + 100, "gelb"], [OS.x + 200, OS.y - 20, "rosa"], [OS.x - 200, OS.y + 80, "blau"], [H0.x - 300, H0.y + 30, "rosa"], [H0.x + 400, H0.y + 20, "gelb"], [RU.x - 60, RU.y - 70, "weiss"]].forEach(([x, y, c]) => collectible("wild", x, y, { color: c }));
+  const nearTree = () => { for (let n = 0; n < 20; n++) { const t = pick(forestTrees), x = t[0] + (R() < 0.5 ? -1 : 1) * (40 + R() * 30), y = t[1] + 10 + R() * 30; if (inIsl(WA, x, y, true)) return [x, y]; } return [CLEAR.x + 80, CLEAR.y + 140]; };
   for (let i = 0; i < 12; i++) { const [x, y] = nearTree(); collectible("stick", x, y); }
   for (let i = 0; i < 10; i++) { const [x, y] = nearTree(); collectible("mush", x, y); }
-  [[800, 1300], [880, 1440], [520, 1560], [400, 1260], [730, 1200], [640, 1580], [330, 1440]].forEach(([x, y]) => collectible("berry", x, y));
+  [[160, -150], [240, 40], [-80, 170], [-250, -60], [40, -220], [-200, 160], [-350, 40]].forEach(([dx, dy]) => { const x = CLEAR.x + dx, y = CLEAR.y + dy; if (inIsl(WA, x, y, true)) collectible("berry", x, y); });
 
-  // Tiere, die herumstreifen
+  // Tiere
   const ANIMALS = [];
-  function critter(kind, isl, x, y, w, speed) { const o = S0(kind, x, y, w, () => WS[kind](), null, { cls: "critter" }); ANIMALS.push({ o, isl: ISL[isl], speed, home: [x, y] }); return o; }
-  critter("deer", "wiese", 1560, 640, 104, 40); critter("rabbit", "hof", 1550, 1420, 40, 70); critter("rabbit", "ost", 2560, 1400, 40, 70);
-  critter("boar", "wald", 420, 1560, 96, 34); critter("deer", "wald", 780, 930, 100, 36); critter("raccoon", "ruine", 2480, 500, 62, 40);
-  critter("bird", "hof", 1450, 1460, 28, 60); critter("bird", "wiese", 1300, 460, 28, 60); critter("rabbit", "wald", 640, 1180, 38, 70);
+  function critter(kind, isl, x, y, w, speed) { const o = S0(kind, x, y, w, () => WS[kind](), null, { cls: "critter" }); ANIMALS.push({ o, isl: ISL[isl], speed }); return o; }
+  critter("deer", "wiese", WI.x + 20, WI.y + 60, 104, 40); critter("rabbit", "hof", H0.x + 60, H0.y + 180, 40, 70); critter("rabbit", "ost", OS.x - 40, OS.y + 120, 40, 70);
+  critter("boar", "wald", WA.x - 200, WA.y + 180, 96, 34); critter("deer", "wald", WA.x + 220, WA.y - 220, 100, 36); critter("raccoon", "ruine", RU.x + 90, RU.y + 50, 62, 40);
+  critter("bird", "hof", H0.x - 150, H0.y + 120, 28, 60); critter("bird", "wiese", WI.x - 200, WI.y - 60, 28, 60); critter("rabbit", "wald", CLEAR.x - 40, CLEAR.y - 160, 38, 70);
 
-  // ---------- Boden (ein großes SVG) ----------
+  // ---------- Boden ----------
   const ptsToD = (pts) => "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
   const PATHS = [
-    curve([[BR.nord.x, BR.nord.y1 - 50], [1600, 1150], [1590, 1400], [1560, 1520], [1600, 1640]]),
-    curve([[BR.west.x1 - 30, 1360], [1250, 1400], [1420, 1420], [1560, 1470]]),
-    curve([[1560, 1470], [1800, 1560], [2010, 1420], [BR.ost.x0 + 40, 1300]]),
-    curve([[BR.ost.x1 - 40, 1300], [2400, 1310], [2520, 1380], [2580, BR.steg.top + 30]]),
-    curve([[BR.nord.x, BR.nord.y0 + 50], [1600, 700], [1700, 620], [1810, 640]]),
-    curve([[BR.west.x0 + 30, 1360], [900, 1366], [780, 1370], [700, 1366]])
+    curve([BR.nord.land, [H0.x - 200, H0.y - 20], plaza]), curve([BR.west.land, [H0.x - 220, H0.y + 120], plaza]), curve([plaza, [H0.x + 120, H0.y + 160], BR.sued.land]), curve([plaza, [H0.x + 60, H0.y - 40], [H0.x + 220, H0.y - 130], BR.ost.land]),
+    curve([plaza, [door[0] - 10, door[1] + 20]]),
+    curve([BR.ost.b, [OS.x - 160, OS.y + 60], [OS.x, OS.y + 40], BR.steg.a]), curve([BR.nord.b, [WI.x + 80, WI.y + 90], [WI.x + 220, WI.y + 70]]), TRAIL
   ];
   function groundSVG() {
     let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${WS.symbols}${Object.entries(ISL).map(([k, o]) => `<clipPath id="c-${k}"><path d="${ptsToD(o.poly)}Z"/></clipPath>`).join("")}</defs><rect width="${W}" height="${H}" fill="#bfe6f1"/>`, A = "";
-    // Wasser: Glanzstriche
-    for (let i = 0; i < 520; i++) { const x = R() * W, y = R() * H; if (onLand(x, y)) continue; s += `<path d="M${x} ${y} q${5} ${-3} ${10} 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${0.5 + R() * 0.4}"/>`; }
-    // flaches Wasser ums Ufer, Uferlinien im Wasser
+    for (let i = 0; i < 560; i++) { const x = R() * W, y = R() * H; if (onLand(x, y)) continue; s += `<path d="M${x} ${y} q5 -3 10 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${0.5 + R() * 0.4}"/>`; }
     Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 34))}Z" fill="#d3f0f7"/>`; });
     Object.values(ISL).forEach((o) => { s += `<path d="${ptsToD(shape(o, 18))}Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="16 22" stroke-linecap="round" opacity=".8"/>`; });
-    // Inseln
+    // Inseln mit sichtbarer Erdkante unten (Schrägansicht)
     Object.entries(ISL).forEach(([k, o]) => {
+      const lip = o.poly.map(([x, y]) => [x, y + 16]);
+      s += `<path d="${ptsToD(lip)}Z" fill="#a88a63" stroke="${LN}" stroke-width="5" stroke-linejoin="round"/>`;
       s += `<path d="${ptsToD(o.poly)}Z" fill="${k === "sand" ? "#efe2b8" : k === "wald" ? "#c9d47e" : "#d4dc8b"}"/>`;
       s += `<g clip-path="url(#c-${k})">`;
       for (let i = 0; i < Math.round(o.rx * o.ry / 9000); i++) { const [x, y] = [o.x + (R() * 2 - 1) * o.rx, o.y + (R() * 2 - 1) * o.ry]; s += `<ellipse cx="${x}" cy="${y}" rx="${50 + R() * 110}" ry="${26 + R() * 50}" fill="${R() < 0.5 ? "#dde49c" : "#c7d27a"}" opacity=".6"/>`; }
-      // Uferkante innen etwas dunkler
       s += `<path d="${ptsToD(o.poly)}Z" fill="none" stroke="#bcc96e" stroke-width="22"/>`;
       s += `</g><path d="${ptsToD(o.poly)}Z" fill="none" stroke="${LN}" stroke-width="5" stroke-linejoin="round"/>`;
     });
-    s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.8}" fill="#e0dca0" opacity=".8"/>`;
-    // Wege: weich getrampelt
+    s += `<ellipse cx="${CLEAR.x}" cy="${CLEAR.y}" rx="${CLEAR.r}" ry="${CLEAR.r * 0.6}" fill="#e0dca0" opacity=".8"/>`;
     PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#dde39c" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>`));
     PATHS.forEach((p) => (s += `<path d="${ptsToD(p)}" fill="none" stroke="#e7eab0" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>`));
     PATHS.forEach((p) => { for (let i = 0; i < p.length; i += 3) if (R() < 0.5) s += `<circle cx="${p[i][0] + (R() - 0.5) * 30}" cy="${p[i][1] + (R() - 0.5) * 24}" r="${1.6 + R() * 1.6}" fill="#c9cf8a"/>`; });
-    // Blumenteppiche auf der Wiese
     DRIFTS.forEach(([cx, cy, rx, ry, c]) => (s += `<ellipse cx="${cx}" cy="${cy}" rx="${rx * 1.3}" ry="${ry * 1.3}" fill="${{ rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c]}" opacity=".25"/>`));
-    // Trittsiegel im Wald (wie Spuren eines Wildschweins)
-    for (let i = 0; i < 9; i++) { const x = 300 + i * 26, y = 1620 - i * 22 + (i % 2) * 10; s += `<g transform="translate(${x} ${y})"><ellipse cx="-3" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/><ellipse cx="4" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/></g>`; }
-    // Gras, Klee, Blümchen, Blättchen
+    for (let i = 0; i < 9; i++) { const x = WA.x - 260 + i * 26, y = WA.y + 240 - i * 22 + (i % 2) * 10; s += `<g transform="translate(${x} ${y})"><ellipse cx="-3" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/><ellipse cx="4" cy="0" rx="3" ry="5" fill="#5b4a3a" opacity=".55"/></g>`; }
     const mini = ["#e0605a", "#fffaf6", "#f5d77d", "#f3a6b5", "#9fc0e0"];
     Object.entries(ISL).forEach(([k, o]) => {
       const n = Math.round(o.rx * o.ry / 1400);
@@ -261,9 +285,8 @@
         else s += `<use xlink:href="#leafbit" x="${x}" y="${y}" width="10" height="7" color="${pick(["#7c955a", "#93ab6b", "#c9a280"])}"/>`; }
     });
     DRIFTS.forEach(([cx, cy, rx, ry, c]) => { const col = { rosa: "#f3a6b5", gelb: "#f5d77d", blau: "#9fc0e0", weiss: "#fffaf6" }[c]; for (let i = 0; i < 60; i++) { const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 1.3; s += `<use xlink:href="#mini" x="${cx + Math.cos(a) * rx * r}" y="${cy + Math.sin(a) * ry * r}" width="${8 + R() * 5}" height="${8 + R() * 5}" color="${R() < 0.8 ? col : pick(mini)}"/>`; } });
-    // Animiert (eigene Ebene): Wellenringe um die Inseln
     Object.values(ISL).forEach((o, k) => { for (let i = 0; i < Math.max(2, Math.round(o.rx / 120)); i++) { const p = o.poly[(i * 23 + k * 7) % o.poly.length], dx = p[0] - o.x, dy = p[1] - o.y, d = Math.hypot(dx, dy); A += `<ellipse class="ripple" cx="${p[0] + dx / d * 46}" cy="${p[1] + dy / d * 30}" rx="20" ry="7" fill="none" stroke="#fff" stroke-width="2" style="animation-delay:${(i * 1.3 + k) % 4}s"/>`; } });
-    A += `<g class="fishshadow"><ellipse cx="2580" cy="${BR.steg.bot + 70}" rx="16" ry="6" fill="#55647c" opacity=".3"/><path d="M2596 ${BR.steg.bot + 70} l10 -6 l0 12z" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-7s;animation-duration:22s"><ellipse cx="1150" cy="980" rx="12" ry="5" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-3s;animation-duration:26s"><ellipse cx="2100" cy="2000" rx="14" ry="5" fill="#55647c" opacity=".3"/></g>`;
+    A += `<g class="fishshadow"><ellipse cx="${BR.steg.b[0] + 60}" cy="${BR.steg.b[1] + 40}" rx="16" ry="6" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-7s;animation-duration:22s"><ellipse cx="1600" cy="900" rx="12" ry="5" fill="#55647c" opacity=".3"/></g><g class="fishshadow" style="animation-delay:-3s;animation-duration:26s"><ellipse cx="1600" cy="1900" rx="14" ry="5" fill="#55647c" opacity=".3"/></g>`;
     return { img: s + `</svg>`, anim: A };
   }
   const gnd = groundSVG();
@@ -286,16 +309,15 @@
   world.appendChild(spritesEl);
   E.forEach((o) => draw(o));
 
-  // Nacht-Schleier und Lichter
   const veil = document.createElement("div"); veil.className = "veil"; veil.style.cssText += `;width:${W}px;height:${H}px;z-index:9000`; world.appendChild(veil);
   const glows = document.createElement("div"); glows.className = "glows"; glows.style.cssText += `;width:${W}px;height:${H}px;z-index:9100`; world.appendChild(glows);
   const fx = document.createElement("div"); fx.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:9200;pointer-events:none`; world.appendChild(fx);
   function renderGlows() {
-    let g = `<i style="left:${house.x}px;top:${house.y - 90}px;width:380px;height:260px"></i>`;
+    let g = `<i style="left:${house.gc[0]}px;top:${house.gc[1] - 40}px;width:420px;height:280px"></i>`;
     if (G.flags.bridge) lanterns.forEach((l) => (g += `<i style="left:${l.x}px;top:${l.y - 80}px;width:200px;height:200px"></i>`));
     if (G.flags.fire) g += `<i style="left:${fire.x}px;top:${fire.y - 30}px;width:380px;height:320px;background:radial-gradient(rgba(255,190,120,.6),rgba(255,190,120,0) 70%)"></i>`;
-    if (G.flags.lights) g += `<i style="left:${strl.x}px;top:${strl.y - 20}px;width:520px;height:170px"></i>`;
-    g += `<i style="left:2400px;top:430px;width:200px;height:160px;background:radial-gradient(rgba(190,230,255,.5),rgba(190,230,255,0) 70%)"></i>`;
+    if (G.flags.lights) g += `<i style="left:${BED0[0] + 60}px;top:${BED0[1] + 40}px;width:520px;height:260px"></i>`;
+    g += `<i style="left:${RU.x}px;top:${RU.y - 20}px;width:220px;height:170px;background:radial-gradient(rgba(190,230,255,.5),rgba(190,230,255,0) 70%)"></i>`;
     glows.innerHTML = g;
   }
   renderGlows();
@@ -305,14 +327,15 @@
   let grid;
   function buildGrid() {
     grid = new Uint8Array(GW * GH);
-    const obs = E.filter((o) => o.foot && !o.hidden).map((o) => ({ x0: o.x - o.foot[0] / 2 - 14, x1: o.x + o.foot[0] / 2 + 14, y0: o.y - o.foot[1] - 8, y1: o.y + 8 }));
-    BLOCK.forEach((b) => obs.push(b));
-    const walks = [BR.nord.walk, BR.steg.walk].concat(G.flags.forest ? [BR.west.walk] : []).concat(G.flags.bridge ? [BR.ost.walk] : []);
-    const stones = BR.steine;
+    const obs = E.filter((o) => o.foot && !o.hidden && !o.iso).map((o) => ({ x0: o.x - o.foot[0] / 2 - 14, x1: o.x + o.foot[0] / 2 + 14, y0: o.y - o.foot[1] - 8, y1: o.y + 8 }));
+    const dia = E.filter((o) => o.iso && o.block && !o.hidden).map((o) => { const p = [gp(o, 0, 0, 28), gp(o, 1, 0, 28), gp(o, 1, 1, 28), gp(o, 0, 1, 28)], xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return { p, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; });
+    const walks = [BR.nord, BR.steg].concat(G.flags.forest ? [BR.west] : []).concat(G.flags.bridge ? [BR.ost] : []);
     for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
       const x = gx * CELL + CELL / 2, y = gy * CELL + CELL / 2;
-      let ok = Object.values(ISL).some((o) => inIsl(o, x, y, true)) || walks.some((r) => inR(r, x, y)) || stones.some(([sx, sy]) => Math.hypot(sx - x, (sy - y) * 1.3) < 30);
+      let ok = Object.values(ISL).some((o) => inIsl(o, x, y, true)) || walks.some((b) => segDist(x, y, b.a, b.b) < 24) || segDist(x, y, BR.stweg.a, BR.stweg.b) < 22;
       if (ok) for (const o of obs) if (x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1) { ok = false; break; }
+      if (ok) for (const d of dia) if (x >= d.x0 && x <= d.x1 && y >= d.y0 && y <= d.y1 && inPoly(d.p, x, y)) { ok = false; break; }
+      if (ok && segDist(x, y, gpos, BR.sued.b) < 30) ok = false;
       grid[gy * GW + gx] = ok ? 0 : 1;
     }
   }
@@ -476,20 +499,25 @@
   }
   function applyChange(c, done) {
     if (!c) return done();
-    if (c === "vase") return cinematic(house.x, house.y - 90, () => { G.flags.vase = 1; draw(house, "pop"); sparks(house.x - 90, house.y - 60, 10); sparks(house.x + 30, house.y - 60, 10); }, done);
+    if (c === "vase") return cinematic(house.gc[0], house.gc[1] - 60, () => { G.flags.vase = 1; draw(house, "pop"); sparks(house.gc[0] - 90, house.gc[1] - 40, 10); sparks(house.gc[0] + 30, house.gc[1] - 40, 10); }, done);
     if (c === "forest") return cinematic(bramble.x, bramble.y - 40, () => { G.flags.forest = 1; bramble.el.classList.add("poof"); sparks(bramble.x, bramble.y - 40, 14); setTimeout(() => { bramble.hidden = true; draw(bramble); buildGrid(); }, 700); }, done);
     if (c === "bridge") return cinematic(bridge.x, bridge.y, () => { G.inv.holz = Math.max(0, (G.inv.holz || 0) - 6); renderInv(); G.flags.bridge = 1; draw(bridge, "pop"); sparks(bridge.x, bridge.y, 16); lanterns.forEach((l, k) => setTimeout(() => { l.hidden = false; draw(l, "pop"); }, 200 + k * 160)); buildGrid(); renderGlows(); }, done);
-    if (c === "ducks") return cinematic(BR.steg.x, BR.steg.bot + 60, () => { G.flags.ducks = 1; ducks.forEach((d) => { d.hidden = false; draw(d, "pop"); }); sparks(BR.steg.x, BR.steg.bot + 80, 12); }, done);
+    if (c === "ducks") return cinematic(BR.steg.b[0] + 60, BR.steg.b[1] + 40, () => { G.flags.ducks = 1; ducks.forEach((d) => { d.hidden = false; draw(d, "pop"); }); sparks(BR.steg.b[0] + 60, BR.steg.b[1] + 50, 12); }, done);
     if (c === "fire") return cinematic(fire.x, fire.y - 30, () => { G.flags.fire = 1; draw(fire, "pop"); sparks(fire.x, fire.y - 30, 14); renderGlows(); }, done);
-    if (c === "lights") return cinematic(1640, 1300, () => { G.flags.lights = 1; strl.hidden = false; draw(strl, "pop"); draw(house, "pop"); sparks(strl.x, strl.y - 20, 16); renderGlows(); }, done);
+    if (c === "lights") return cinematic(BED0[0], BED0[1], () => { G.flags.lights = 1; strl.hidden = false; draw(strl, "pop"); draw(house, "pop"); sparks(BED0[0] + 60, BED0[1] - 60, 16); renderGlows(); }, done);
     done();
   }
 
   // ---------- Beete ----------
   function bedHTML(i) {
     const b = G.beds[i], st = b.t ? stageOf(b.g) : -1, n = b.t === "kuerbis" || b.t === "sonnenblume" ? 2 : 3;
-    const plants = b.t ? Array.from({ length: n }, (_, j) => plantSVG(b.t, st).replace("<svg ", `<svg style="transform:translateY(${[0, -3, 2][j]}%) scale(${[0.94, 1.04, 0.97][j]})" `)).join("") : "";
-    return `<div class="in"><div class="box"><div class="soil"></div><div class="pbar"><i style="width:${Math.round(b.g * 100)}%"></i></div></div><div class="plants${n === 2 ? " big" : ""}">${plants}</div><div class="thirst">${DROP}</div></div>`;
+    const svgS = ISO.bed(), d = ISO.last, o = [d.pad + d.lb * IC, d.pad + d.top], h = 22;
+    const at = (u, v) => [o[0] + UA[0] * d.la * u + UB[0] * d.lb * v, o[1] + UA[1] * d.la * u + UB[1] * d.lb * v - h];
+    const pw = n === 2 ? 72 : 56, ph = pw * 84 / 60;
+    let pl = "";
+    if (b.t) for (let j = 0; j < n; j++) { const [px, py] = at((j + 0.5) / n, 0.5); pl += plantSVG(b.t, st).replace("<svg ", `<svg style="position:absolute;left:${(px - pw / 2).toFixed(1)}px;top:${(py - ph * 0.86).toFixed(1)}px;width:${pw}px;height:${ph.toFixed(1)}px;overflow:visible" `); }
+    const R = at(1, 0), F = at(1, 1);
+    return svgS + `<div class="iplants">${pl}</div><div class="thirst" style="left:${R[0] - 14}px;top:${R[1] - 52}px;right:auto">${DROP}</div><div class="pbar" style="left:${F[0] - 30}px;top:${F[1] + h + 8}px;width:60px;right:auto;bottom:auto"><i style="width:${Math.round(b.g * 100)}%"></i></div>`;
   }
   function bedState(i) {
     const o = beds[i], b = G.beds[i], el = o.el;
@@ -497,14 +525,14 @@
     el.classList.toggle("wet", !!b.w || raining); el.classList.toggle("dry", !(b.w || raining));
     el.classList.toggle("hint", (G.q === 0 && i === G.beds.findIndex((x) => !x.t)) || (G.q === 1 && !!b.t && !b.w));
   }
-  function redrawBed(i, pop) { draw(beds[i]); bedState(i); if (pop) { const p = beds[i].el.querySelector(".plants"); p.classList.add("pop"); } }
-  function bedStand(i) { const o = beds[i]; return { x: o.x - 6, y: o.y + 34 }; }
+  function redrawBed(i, pop) { draw(beds[i]); bedState(i); if (pop) { const p = beds[i].el.querySelector(".iplants"); p.classList.add("pop"); } }
+  function bedStand(i) { const p = gp(beds[i], 0.5, 1.6); return { x: p[0], y: p[1] }; }
   function bedTap(i) {
     const b = G.beds[i], pl = b.t && plantById(b.t), s = bedStand(i), o = beds[i];
     if (!b.t) return seedSheet(i);
     if (b.g >= 1) return goThen(s.x, s.y, () => { anim("hop"); hold(900); setTimeout(() => harvest(i), 350); });
     if (!b.w && !raining) return goThen(s.x, s.y, () => {
-      anim("side", false); $("tool").innerHTML = CAN; waterArc(P.x + 34, P.y - 52, o.x, o.y - 30);
+      face(o.gc[0] + 1); anim("side", P.x > o.gc[0]); $("tool").innerHTML = CAN; waterArc(P.x + (P.x > o.gc[0] ? -34 : 34), P.y - 52, o.gc[0], o.gc[1] - 22);
       setTimeout(() => { b.w = 1; bedState(i); ev("water"); }, 900);
       hold(1300, () => { $("tool").innerHTML = ""; anim("cheer"); hold(1000); });
     });
@@ -514,15 +542,15 @@
     openSheet(head("Was pflanzen?", "Tipp auf einen Samen. " + petName + " läuft dann hin.") + `<div class="cards">${PLANTS.map((p) => { const ok = G.seeds.includes(p.id); return `<button class="card3" data-id="${p.id}" ${ok ? "" : "disabled"}><span class="pic">${plantSVG(p.id, 4)}</span><b class="${p.name.length > 12 ? "long" : ""}">${ok ? p.name : "???"}</b><small>${ok ? `wächst ${GROW[p.id]} s` : "Samen fehlen noch"}</small></button>`; }).join("")}</div>`);
     sheet.querySelectorAll(".card3[data-id]").forEach((c) => (c.onclick = () => {
       closeSheet(); const s = bedStand(i), id = c.dataset.id;
-      goThen(s.x, s.y, () => { anim("think"); hold(900, () => { anim("hop"); hold(700); }); setTimeout(() => { if (G.beds[i].t) return; G.beds[i] = { t: id, g: 0, w: raining ? 1 : 0 }; redrawBed(i, true); sparks(beds[i].x, beds[i].y - 30, 8); ev("plant"); save(); }, 600); });
+      goThen(s.x, s.y, () => { anim("think"); hold(900, () => { anim("hop"); hold(700); }); setTimeout(() => { if (G.beds[i].t) return; G.beds[i] = { t: id, g: 0, w: raining ? 1 : 0 }; redrawBed(i, true); sparks(beds[i].gc[0], beds[i].gc[1] - 30, 8); ev("plant"); save(); }, 600); });
     }));
   }
   function harvest(i) {
     const b = G.beds[i]; if (!b.t || b.g < 1) return;
     const id = b.t; G.beds[i] = { t: null, g: 0, w: 0 };
-    const o = beds[i]; redrawBed(i); sparks(o.x, o.y - 40, 12);
+    const o = beds[i]; redrawBed(i); sparks(o.gc[0], o.gc[1] - 40, 12);
     G.inv.ernte = (G.inv.ernte || 0) + 1; G.seen.ernte = 1; renderInv("ernte");
-    floatAt(o.x, o.y - 70, `+1 <span style="display:inline-block;width:34px">${plantSVG(id, 4)}</span>`);
+    floatAt(o.gc[0], o.gc[1] - 70, `+1 <span style="display:inline-block;width:34px">${plantSVG(id, 4)}</span>`);
     ev("harvest"); ev("harvest_" + id); save();
   }
 
@@ -606,7 +634,7 @@
 
   // ---------- Schmetterlinge, Enten ----------
   const BF = (c) => `<svg viewBox="0 0 30 24"><g class="bob"><g class="wing wl"><path d="M15 12 C9 0 0 2 2 9 C3 13 9 14 15 12Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/><path d="M15 13 C9 15 4 20 7 22 C10 24 14 18 15 13Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/></g><g class="wing wr"><path d="M15 12 C21 0 30 2 28 9 C27 13 21 14 15 12Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/><path d="M15 13 C21 15 26 20 23 22 C20 24 16 18 15 13Z" fill="${c}" stroke="${LN}" stroke-width="1.2"/></g><ellipse cx="15" cy="13" rx="1.4" ry="5" fill="${LN}"/><path d="M15 8 q-2 -4 -4 -5 M15 8 q2 -4 4 -5" stroke="${LN}" stroke-width=".9" fill="none"/></g></svg>`;
-  const bfl = [["#f3a6b5", 1200, 360, 1900, 780], ["#9fc0e0", 1200, 360, 1900, 780], ["#f5d77d", 1250, 1150, 2000, 1600], ["#fffaf6", 2250, 1050, 2900, 1600], ["#f3a6b5", 2250, 1050, 2900, 1600], ["#f5d77d", 2250, 330, 2560, 560]].map(([c, x0, y0, x1, y1]) => { const el = document.createElement("div"); el.className = "bfly"; el.innerHTML = BF(c); fx.appendChild(el); const b = { el, x: rnd(x0, x1), y: rnd(y0, y1), box: [x0, y0, x1, y1] }; el.style.left = b.x + "px"; el.style.top = b.y + "px"; return b; });
+  const bfl = [["#f3a6b5", "wiese"], ["#9fc0e0", "wiese"], ["#f5d77d", "hof"], ["#fffaf6", "ost"], ["#f3a6b5", "ost"], ["#f5d77d", "ruine"]].map(([c, k]) => { const o = ISL[k]; return [c, o.x - o.rx * 0.8, o.y - o.ry * 0.8, o.x + o.rx * 0.8, o.y + o.ry * 0.6]; }).map(([c, x0, y0, x1, y1]) => { const el = document.createElement("div"); el.className = "bfly"; el.innerHTML = BF(c); fx.appendChild(el); const b = { el, x: rnd(x0, x1), y: rnd(y0, y1), box: [x0, y0, x1, y1] }; el.style.left = b.x + "px"; el.style.top = b.y + "px"; return b; });
   function flutter(b) {
     if (reduce) return;
     const fl = COLLECT.filter((o) => o.kind === "wild" && !o.hidden && o.x > b.box[0] && o.x < b.box[2] && o.y > b.box[1] && o.y < b.box[3]);
@@ -620,11 +648,11 @@
   bfl.forEach((b, i) => setTimeout(() => flutter(b), i * 700));
   function waterNear(x, y, r) { for (let n = 0; n < 40; n++) { const a = rnd(0, Math.PI * 2), d = rnd(0, r), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.7; if (!onLand(px, py) && !Object.values(ISL).some((o) => inPoly(shape(o, 30), px, py))) return [px, py]; } return [x, y]; }
   function duckSwim() {
-    if (G.flags.ducks && !reduce) ducks.forEach((d) => { const [x, y] = waterNear(BR.steg.x, BR.steg.bot + 140, 260); d.el.classList.toggle("flip", x < d.x); d.x = x; d.y = y; d.el.style.left = x + "px"; d.el.style.top = y + "px"; });
+    if (G.flags.ducks && !reduce) ducks.forEach((d) => { const [x, y] = waterNear(BR.steg.b[0] + 80, BR.steg.b[1] + 60, 220); d.el.classList.toggle("flip", x < d.x); d.x = x; d.y = y; d.el.style.left = x + "px"; d.el.style.top = y + "px"; });
     setTimeout(duckSwim, rnd(4500, 7000));
   }
   // Segelboot treibt langsam umher
-  function sailAway() { if (!reduce) { const [x, y] = waterNear(2150, 1900, 380); sail.el.style.transition = "left 22s ease-in-out, top 22s ease-in-out"; sail.el.classList.toggle("flipx", x < sail.x); sail.x = x; sail.y = y; sail.el.style.left = x + "px"; sail.el.style.top = y + "px"; } setTimeout(sailAway, 24000); }
+  function sailAway() { if (!reduce) { const [x, y] = waterNear(2200, 2150, 380); sail.el.style.transition = "left 22s ease-in-out, top 22s ease-in-out"; sail.el.classList.toggle("flipx", x < sail.x); sail.x = x; sail.y = y; sail.el.style.left = x + "px"; sail.el.style.top = y + "px"; } setTimeout(sailAway, 24000); }
   setTimeout(sailAway, 2000);
   // Tiere streifen über ihre Insel
   function roam(a) {
@@ -732,7 +760,7 @@
     G.beds.forEach((b, i) => {
       if (!b.t || b.g >= 1 || !(b.w || raining)) return;
       const st = stageOf(b.g); b.g = Math.min(1, b.g + d / GROW[b.t]);
-      if (stageOf(b.g) !== st) { redrawBed(i, true); if (b.g >= 1) sparks(beds[i].x, beds[i].y - 50, 8); }
+      if (stageOf(b.g) !== st) { redrawBed(i, true); if (b.g >= 1) sparks(beds[i].gc[0], beds[i].gc[1] - 50, 8); }
       else { const bar = beds[i].el.querySelector(".pbar i"); if (bar) bar.style.width = Math.round(b.g * 100) + "%"; }
     });
     cull();
