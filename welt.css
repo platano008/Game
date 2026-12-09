@@ -180,3 +180,8 @@ canvas.ground{pointer-events:none;display:block}
 .act svg{width:2.2rem;height:2.2rem}
 .hud.br{align-items:center}
 @media (max-width:600px){ .dpad{grid-template-columns:repeat(3,2.8rem);grid-template-rows:repeat(3,2.8rem)} .act{width:3.4rem;height:3.4rem} }
+
+/* Kein Doppeltipp-Zoom der Seite am iPad */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
+.view,.hud,.hud *{touch-action:none}
+.sheet-bg,.sheet{touch-action:pan-y}

@@ -736,7 +736,12 @@
   view.addEventListener("pointerup", (e) => endPtr(e));
   view.addEventListener("pointercancel", (e) => endPtr(e, true));
   view.addEventListener("wheel", (e) => { e.preventDefault(); setZoom(Z * Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
-  ["gesturestart", "gesturechange"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault()));
+  ["gesturestart", "gesturechange", "gestureend"].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  // Doppeltippen soll nie die ganze Seite zoomen
+  let lastTouchEnd = 0;
+  document.addEventListener("touchend", (e) => { const now = Date.now(); if (now - lastTouchEnd < 350 && !e.target.closest(".sheet")) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+  document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 || e.scale && e.scale !== 1) e.preventDefault(); }, { passive: false });
 
   // Steuerkreuz & Pfeiltasten
   const keys = { up: 0, down: 0, left: 0, right: 0 };
