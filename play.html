@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Mitspielen – Chemie Quiz</title>
+<link rel="stylesheet" href="style.css?v=1796799208">
+<style>
+  html,body{height:100%}
+  html{font-size:clamp(15px,calc(.5vw + .9vh + 5px),22px)}
+  body{overflow:hidden}
+  #app{height:100dvh}
+  /* ---------- Split-Layout (wie Startseite) ---------- */
+  .split{height:100dvh;display:grid;grid-template-columns:1fr}
+  .art{position:relative;overflow:hidden;background:var(--grad)}
+  .art pre{position:absolute;inset:0;margin:0;font:500 clamp(9px,1.1vmin,15px)/1 var(--mono);color:var(--c2);white-space:pre;overflow:hidden}
+  .side{display:grid;place-items:center;padding:clamp(1rem,3.5vh,2.6rem) clamp(1rem,3.5vw,2.6rem);overflow:auto;min-height:0}
+  .side .card{width:100%;max-width:30rem;border-radius:2rem;padding:clamp(1.3rem,3vh,2.2rem);box-shadow:inset 0 0 0 2px var(--ink),0 7px 0 var(--ink);margin-bottom:7px}
+  .side h2{font:400 clamp(1.9rem,min(4.2vw,6vh),3.4rem)/.92 var(--display);text-transform:uppercase;margin:.4rem 0 .8rem}
+  .who{display:flex;align-items:center;gap:1.1rem;margin:1rem 0 1.2rem;font-size:1.3rem;font-weight:700}
+  .stack{display:grid;gap:.6rem;margin-top:1rem}
+  .stack .btn{width:100%}
+  @media (orientation:portrait){
+    .art pre{font-size:clamp(7px,1.4vmin,12px)}
+  }
+  /* ---------- Spiel ---------- */
+  .game{height:100dvh;display:grid;grid-template-rows:auto 1fr}
+  .gtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.8rem;padding:.8rem clamp(.8rem,2vw,1.4rem) .4rem}
+  .lzbtn{justify-self:start;border:0;background:var(--card);color:var(--ink);font:700 .8rem/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;
+    padding:.7rem .95rem;border-radius:.9rem;box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;gap:.45rem}
+  .gleft{justify-self:start;display:flex;gap:.5rem}
+  .lzbtn.backb{font-size:1.1rem;padding:.6rem .85rem}
+  .backbtn{margin:0 0 .9rem}
+  .lzbtn.on{background:var(--ink);color:var(--c2);box-shadow:none}
+  .topic{text-align:center;min-width:0}
+  .topic small{display:block;font:500 .7rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+  .topic b{font:400 clamp(1.3rem,min(3vw,4vh),2.4rem)/1 var(--display);text-transform:uppercase;display:block;white-space:nowrap}
+  .me{justify-self:end;display:flex;align-items:center;gap:.65rem;font-weight:700;min-width:0}
+  .me .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:10rem}
+  .ptsw{position:relative}
+  .pts{display:inline-block;font:700 1.05rem/1 var(--mono);background:var(--c10);color:var(--c2);padding:.6rem .85rem;border-radius:.9rem;white-space:nowrap}
+  .pts{transform-origin:right center}
+  .pts.bump{animation:ptsbump .7s cubic-bezier(.2,1.7,.4,1)}
+  @keyframes ptsbump{0%{transform:scale(1)}30%{transform:scale(1.4) rotate(-4deg);background:var(--c2);color:var(--ink)}100%{transform:scale(1)}}
+  .plus{position:absolute;right:.2rem;top:100%;font:800 1.35rem/1 var(--mono);color:var(--c7);pointer-events:none;animation:plusup 1.3s ease-out forwards;white-space:nowrap}
+  @keyframes plusup{0%{opacity:0;transform:translateY(.8rem) scale(.5)}20%{opacity:1;transform:translateY(0) scale(1.2)}100%{opacity:0;transform:translateY(-3rem) scale(1)}}
+  .spark{position:absolute;left:50%;top:50%;width:.5rem;height:.5rem;margin:-.25rem;border-radius:50%;pointer-events:none;animation:spark .9s cubic-bezier(.2,.8,.3,1) forwards}
+  @keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}
+  .gbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);min-height:0;gap:0}
+  .gbody.lz-off{grid-template-columns:0 1fr}
+  .lz{min-height:0;margin:.4rem 0 1rem clamp(.8rem,2vw,1.4rem);border-radius:1.4rem;background:var(--card);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+  .gbody.lz-off .lz{margin:0;box-shadow:none}
+  .lz iframe{width:100%;height:100%;border:0;display:block}
+  .qa{min-height:0;overflow:auto;display:flex;flex-direction:column;padding:.6rem clamp(1rem,3vw,2.2rem) 1.2rem;gap:1rem}
+  .qnum{font:500 .85rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .qtext{font-size:clamp(1.35rem,min(2.6vw,3.8vh),2.3rem);font-weight:700;line-height:1.2;letter-spacing:-.015em;margin:0}
+  .answers{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(5.5rem,1fr);gap:.7rem}
+  .ans{border:0;border-radius:1.4rem;font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:.8rem;padding:1rem 1.1rem;text-align:left;
+    min-width:0;overflow-wrap:break-word;hyphens:auto;transition:transform .08s,box-shadow .08s,opacity .2s;box-shadow:inset 0 0 0 2px var(--ink),0 5px 0 var(--ink);margin-bottom:5px}
+  .ans .tag{font-size:1.4rem}
+  .ans:active:not(:disabled){transform:translateY(4px);box-shadow:inset 0 0 0 2px var(--ink),0 1px 0 var(--ink)}
+  .ans:disabled{cursor:default}
+  .ans.dim{opacity:.3}
+  .ans.right{outline:.25rem solid var(--c7);outline-offset:.2rem;opacity:1}
+  .ans.wrong{outline:.25rem solid var(--bad);outline-offset:.2rem;opacity:1}
+  .ans .mark{margin-left:auto;font-size:1.4rem}
+  .fb{display:flex;align-items:center;gap:1rem;border-radius:1.4rem;padding:1rem 1.2rem}
+  .fb.ok{background:var(--c2)}
+  .fb.no{background:var(--c10);color:#fff}
+  .fb .t{flex:1;font-weight:700}
+  .fb .t small{display:block;font-weight:500;opacity:.8}
+  .fb .btn{flex:none}
+  .fb.no .btn{background:var(--c2);color:var(--ink)}
+  .mid{margin:auto;text-align:center;max-width:30rem}
+  .mid h2{font:400 clamp(2.2rem,5vh,3.8rem)/.92 var(--display);text-transform:uppercase;margin:1rem 0 .6rem}
+  .mid .big{font:700 2rem/1.2 var(--mono)}
+  .parts{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin:.8rem 0}
+  .parts span{background:var(--card);border-radius:.8rem;padding:.5rem .8rem;font:600 .85rem/1.2 var(--mono);box-shadow:inset 0 0 0 1px var(--line)}
+  .nexttopic{display:inline-block;background:var(--grad);color:var(--c2);border-radius:1.4rem;padding:1rem 1.6rem;font:400 clamp(2rem,5vh,3.4rem)/1 var(--display);text-transform:uppercase;margin:.6rem 0 1rem}
+  .toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.7rem 1rem;border-radius:.8rem;
+    font:600 .85rem/1.3 var(--mono);z-index:9}
+  .testflag{position:fixed;left:50%;bottom:.5rem;transform:translateX(-50%);background:var(--c2);color:var(--ink);font:700 .65rem/1 var(--mono);letter-spacing:.08em;
+    text-transform:uppercase;padding:.3rem .55rem;border-radius:999px;z-index:5;opacity:.85}
+  /* ---------- Lernpfad ---------- */
+  .path{height:100dvh;overflow:auto;display:flex;flex-direction:column;align-items:center}
+  .ptop{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:.9rem clamp(.8rem,2vw,1.4rem)}
+  .ptop .back{justify-self:start}
+  .ptop .me{justify-self:end}
+  .path h1{font:400 clamp(2rem,5.5vh,3.4rem)/.92 var(--display);text-transform:uppercase;margin:0;text-align:center}
+  .path .lead{color:var(--muted);text-align:center;margin:.5rem 1rem 0}
+  .trail{position:relative;width:min(28rem,92vw);flex:1;min-height:31rem;margin:4.2rem 0 1rem}
+  .trail svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .trail path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .trail .todo{stroke:#d3c8c4;stroke-width:14;stroke-dasharray:2 26}
+  .trail .ok{stroke:var(--c7);stroke-width:14;stroke-dasharray:2 26}
+  .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.55rem;border:0;background:none;color:var(--ink);padding:0}
+  .node .c{width:6.4rem;height:6.4rem;border-radius:50%;display:grid;place-items:center;font-size:2.5rem;box-shadow:0 .5rem 0 rgba(0,0,0,.2);transition:transform .1s}
+  .node:active .c{transform:translateY(.35rem);box-shadow:0 .15rem 0 rgba(0,0,0,.2)}
+  .node.done .c{background:var(--c7);color:#fff}
+  .node.cur .c{background:var(--c2);animation:nodepulse 1.8s ease-in-out infinite}
+  .node.lock .c{background:#ddd5d1;color:#9d908c;box-shadow:0 .5rem 0 #c5bab6;filter:grayscale(1)}
+  @keyframes nodepulse{0%,100%{box-shadow:0 .5rem 0 rgba(0,0,0,.2),0 0 0 0 rgba(238,182,183,.85)}50%{box-shadow:0 .5rem 0 rgba(0,0,0,.2),0 0 0 1.1rem rgba(238,182,183,0)}}
+  .node .nl{font:700 .8rem/1.25 var(--mono);letter-spacing:.04em;text-transform:uppercase;text-align:center;background:var(--card);padding:.45rem .7rem;border-radius:.8rem;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+  .node .nl small{display:block;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
+  .bubble{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:var(--c2);font:700 .8rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;
+    padding:.6rem .85rem;border-radius:.8rem;animation:bob 1.6s ease-in-out infinite;pointer-events:none;white-space:nowrap}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-.45rem;border:.5rem solid transparent;border-top-color:var(--ink);border-bottom:0;transform:translateX(-50%)}
+  @keyframes bob{50%{transform:translate(-50%,calc(-100% - .45rem))}}
+  .pfoot{padding:0 1rem 1.4rem;text-align:center}
+  /* ---------- Baukasten ---------- */
+  .mbwrap{flex:1 0 auto;display:flex;min-height:24rem}
+  .mb{flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(14rem,1fr) auto;gap:.6rem}
+  .mb-pse{background:var(--card);border-radius:1.2rem;padding:.6rem .7rem;box-shadow:inset 0 0 0 1px var(--line);display:grid;
+    grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:.8rem;row-gap:.4rem;touch-action:none;user-select:none}
+  .mb-pse-title{grid-column:1/-1}
+  .mb-pse-title{font:500 .68rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .mb-grid{display:grid;grid-template-columns:repeat(8,minmax(0,2.6rem));gap:.25rem}
+  .mb-el{width:100%;height:2.4rem;border:0;border-radius:.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;touch-action:none;user-select:none}
+  .mb-el b{font:700 .95rem/1 var(--sans)}
+  .mb-el small{font:500 .5rem/1 var(--mono);opacity:.75;margin-top:.15rem}
+  .mb-el.on{cursor:grab;box-shadow:0 .2rem 0 rgba(0,0,0,.18);background:var(--c2);color:var(--ink)}
+  .mb-el.on[data-el="C"]{background:var(--c10);color:var(--c2)}
+  .mb-el.on[data-el="H"]{background:#fff}
+  .mb-el.on[data-el="N"]{background:var(--c7);color:#fff}
+  .mb-el.off{background:var(--bg);color:#bcb1ad}
+  .mb-trash{align-self:stretch;display:grid;place-items:center;max-width:7rem;font:500 .65rem/1.3 var(--mono);color:var(--muted);text-align:center;border:1.5px dashed var(--line);border-radius:.6rem;padding:.45rem}
+  .mb-del .mb-trash{border-color:var(--bad);color:var(--bad);background:#fbe5e5}
+  .mb-canvas{position:relative;border-radius:1.2rem;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;touch-action:none;min-height:14rem;
+    background:#fff radial-gradient(rgba(41,32,27,.09) 1px,transparent 1px);background-size:1.2rem 1.2rem}
+  .mb-svg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+  .mb-svg text{font:700 18px "Inter Tight",system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .mb-atom{cursor:grab}
+  .mb-atom .body{stroke:rgba(0,0,0,.18);stroke-width:1.5}
+  .mb-atom .e{fill:var(--c7)}
+  .mb-atom .e.single{fill:#e0607e}
+  .mb-bond .ln{stroke:var(--ink);stroke-width:3.2;stroke-linecap:round}
+  .mb-bond .hit{stroke:transparent;stroke-width:24;cursor:pointer}
+  .mb-target{fill:none;stroke:#eeb6b7;stroke-width:6;animation:tgt 1s ease-in-out infinite}
+  @keyframes tgt{50%{stroke-width:11;stroke-opacity:.5}}
+  .mb-preview{stroke:var(--c7);stroke-width:3;stroke-dasharray:6 6}
+  .mb-ghost{opacity:.8}
+  .mb-hint{position:absolute;left:.9rem;top:.8rem;right:.9rem;font:500 .8rem/1.55 var(--mono);color:var(--muted);pointer-events:none;transition:opacity .4s}
+  .mb-hint.gone{opacity:0}
+  .mb-tools{display:flex;gap:.5rem;flex-wrap:wrap}
+  .mb-float{position:fixed;z-index:50;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;display:grid;place-items:center;font:700 18px "Inter Tight",sans-serif;
+    pointer-events:none;box-shadow:0 .4rem 1rem rgba(0,0,0,.25)}
+  .fb.act{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+  .tip{color:var(--muted);margin:-.4rem 0 0;font-size:.95rem}
+  @media (max-width:560px){
+    .mb-pse{grid-template-columns:minmax(0,1fr)}
+    .mb-trash{display:none}
+  }
+  /* Schmal (Handy, iPad hochkant): Lernzettel als eigene Ansicht */
+  @media (max-width:960px){
+    .gbody,.gbody.lz-off{grid-template-columns:1fr}
+    .gbody.show-q .lz{display:none}
+    .gbody.show-lz .qa{display:none}
+    .lz{margin:.4rem clamp(.8rem,2vw,1.4rem) 1rem}
+  }
+  @media (max-width:560px){
+    .gtop{grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem}
+    .topic small{display:none}
+    .topic b{overflow:hidden;text-overflow:ellipsis}
+    .pts{font-size:.9rem;padding:.5rem .65rem}
+    .answers{grid-template-columns:1fr;grid-auto-rows:minmax(3.6rem,1fr)}
+    .me .nm{display:none}
+    .lzbtn .lbl{display:none}
+    .topic b{font-size:1.15rem}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>if (typeof Peer === "undefined") document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');</script>
+<script src="net.js?v=1796799208"></script>
+<script src="pets.js?v=1796799208"></script>
+<script src="snow.js?v=1796806520" defer></script>
+<script src="avatar.js?v=1796799208"></script>
+<script src="builder.js?v=1796799208"></script>
+<script src="games.js?v=1796799234"></script>
+<script src="uebungen.js?v=1796799234"></script>
+<script src="testfragen.js?v=1796799208"></script>
+<script>
+const app = document.getElementById("app");
+const params = new URLSearchParams(location.search);
+const RAUM = "quiz"; // es gibt genau ein Quiz
+const MY_ID = (() => {
+  try { let id = localStorage.getItem("game-id"); if (!id) { id = Math.random().toString(36).slice(2, 12); localStorage.setItem("game-id", id); } return id; }
+  catch (e) { return Math.random().toString(36).slice(2, 12); }
+})();
+const P = { conn: null, profile: loadProfile(), test: false, mode: "quiz", q: null, done: null, score: 0, shown: 0, view: "q", lzOff: false, retry: null, lzSrc: "", session: "" };
+const home = () => "index.html" + (LOCAL_MODE ? "?local=1" : "");
+const safeLz = (s) => (/^lernzettel[-a-z0-9]*\.html$/.test(s || "") ? s : "lernzettel.html");
+
+// ---------- Split-Bildschirme ----------
+function split(cardHtml, back) {
+  app.innerHTML = `<div class="split"><div class="side"><div class="card"><button class="btn ghost small backbtn" id="backbtn">← Zurück</button>${cardHtml}</div></div></div>`;
+  document.getElementById("backbtn").onclick = back || (() => (location.href = home()));
+}
+function renderConfirm() {
+  if (!P.profile) return renderEditor(true);
+  split(`<div class="kicker">Bereit?</div><h2>Mit diesem Avatar losspielen?</h2>
+    <div class="who">${avatarHTML(P.profile, "4.4rem")}<span>${esc(P.profile.name)}</span>
+      ${P.profile.pet ? `<span id="cpetw" style="margin-left:auto">${petEl(P.profile.pet, "wave")}</span>` : ""}</div>
+    <div class="stack"><button class="btn" id="go">Weiter →</button><button class="btn ghost" id="edit">Avatar ändern</button></div>`);
+  const cp = document.querySelector("#cpetw .pet");
+  if (cp) { cp.style.width = "4.6rem"; cp.style.height = "5rem"; cp.dataset.rest = "idle"; setTimeout(() => petPlay(cp, "idle"), 2400); cp.onclick = () => petReact(cp, true, true); }
+  document.getElementById("go").onclick = renderPath;
+  document.getElementById("edit").onclick = () => renderEditor(true);
+}
+
+// ---------- Lernpfad (wie Duolingo) ----------
+const PROG_KEY = "game-fortschritt";
+function prog() { try { return JSON.parse(localStorage.getItem(PROG_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function saveProg(k, v) { const p = prog(); p[k] = v; try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {} }
+function renderPath() {
+  const pr = prog(), u1 = !!pr.u1, u2 = !!pr.u2, qz = !!pr.quiz;
+  const nodes = [
+    { k: "u1", t: "Aldehyde", sub: "Übung 1", st: u1 ? "done" : "cur", x: 270, y: 945, res: pr.u1 && `Aldehyde · ${pr.u1.correct}/${pr.u1.total} richtig` },
+    { k: "u2", t: "Ketone", sub: "Übung 2", st: u2 ? "done" : u1 ? "cur" : "lock", x: 745, y: 426, res: pr.u2 && `Ketone · ${pr.u2.correct}/${pr.u2.total} richtig` },
+    { k: "quiz", t: "Mit Punkten – Aldehyde & Ketone", sub: "mit Punkten", st: qz ? "done" : u2 ? "cur" : "lock", x: 500, y: 282, res: pr.quiz && `${pr.quiz.score} Punkte` }
+  ];
+  app.innerHTML = `<div class="village">
+    <div class="wtop"><a class="btn ghost small back" href="${home()}">← Start</a>
+      <div class="title">Chemie Quiz</div>
+      <div class="right"><button class="btn ghost small" id="test">Test</button><div class="me">${avatarHTML(P.profile, "2.2rem")}<span class="nm">${esc(P.profile.name)}</span></div></div></div>
+    <div class="stepsw"><ol class="steps">${nodes.map((n, i) => `<li><button class="step ${n.st}" data-k="${n.k}">
+      <span class="num">${n.st === "done" ? "✓" : n.st === "lock" ? "🔒" : i + 1}</span>
+      <span class="card"><span class="txt">${esc(n.sub === "mit Punkten" ? "Quiz" : n.sub)}<small>${esc(n.res || n.t)}</small></span>
+      <span class="go">${n.st === "lock" ? "" : "→"}</span></span></button></li>`).join("")}</ol>
+      </div><div class="roamlayer" id="proam"></div></div>`;
+  app.querySelectorAll(".step").forEach((b) => (b.onclick = () => {
+    const n = nodes.find((x) => x.k === b.dataset.k);
+    if (n.st === "lock") return toast(n.k === "u2" ? "Schaff erst Übung 1 🔒" : "Schaff erst Übung 2 🔒", 2400);
+    if (P.roam) P.roam.stop();
+    if (n.k === "quiz") { P.mode = "quiz"; P.test = false; connect(); } else startPractice(n.k);
+  }));
+  if (P.roam) P.roam.stop();
+  P.roam = P.profile.pet && petSVG(P.profile.pet) ? petRoam(document.getElementById("proam"), [{ id: P.profile.pet, name: P.profile.name }], ".steps .step, .wtop > *") : null;
+  document.getElementById("test").onclick = () => { if (P.roam) P.roam.stop(); startTest(); };
+}
+function renderEditor(thenPlay, error) {
+  split(`<div id="ed"></div>`, thenPlay && P.profile ? renderConfirm : null);
+  avatarEditor(document.getElementById("ed"), {
+    title: thenPlay ? "Wer spielt mit?" : "Avatar bearbeiten",
+    button: thenPlay ? "Weiter →" : "Speichern",
+    backLabel: "Zur Startseite",
+    error,
+    onDone(p) { P.profile = p; if (thenPlay) { if (P.conn && !P.test) sendJoin(); else renderConfirm(); } else location.href = home(); },
+    onBack: thenPlay ? null : () => (location.href = home())
+  });
+}
+function renderMsg(title, text, btn) {
+  split(`<div class="kicker">Chemie Quiz</div><h2>${esc(title)}</h2><p class="muted">${esc(text || "")}</p>
+    ${btn ? `<div class="stack"><button class="btn" id="mb">${esc(btn.label)}</button><a class="btn ghost" href="${home()}">Zur Startseite</a></div>` : ""}`, P.profile ? leaveGame : null);
+  if (btn) document.getElementById("mb").onclick = btn.onClick;
+}
+
+// ---------- Verbindung ----------
+function connect() {
+  renderMsg("Verbinde …", "Einen Moment, du kommst gleich ins Quiz.");
+  joinHost(RAUM, {
+    open(c) { P.conn = c; c.on("data", onMsg); c.on("close", lost); sendJoin(); },
+    error(e) {
+      if (P.q) return lost();
+      const t = e && e.type;
+      renderMsg(t === "peer-unavailable" ? "Quiz ist gerade nicht offen" : "Keine Verbindung",
+        t === "peer-unavailable" ? "Die Spielleitung hat das Quiz noch nicht geöffnet. Probier es gleich nochmal."
+          : t === "no-peerjs" ? "Die Verbindung konnte nicht geladen werden. Hast du Internet?" : "Probier es nochmal – oder wechsle zwischen WLAN und mobilen Daten.",
+        { label: "Nochmal versuchen", onClick: connect });
+    }
+  });
+}
+function sendJoin() { P.conn.send({ t: "join", id: MY_ID, name: P.profile.name, frame: P.profile.frame, photo: P.profile.photo, pet: P.profile.pet }); }
+// Zurück aus einer Übung, dem Quiz oder dem Testmodus → Übungsauswahl
+function leaveGame() {
+  clearTimeout(P.retry);
+  if (P.mode === "quiz" && !P.test && P.conn) { const c = P.conn; P.conn = null; try { c.off && c.off("close", lost); } catch (e) {} try { c.close(); } catch (e) {} }
+  if (typeof petStop === "function") petStop();
+  P.q = null; P.done = null; P.prac = null; P.test = false; P.mode = null;
+  renderPath();
+}
+function lost() {
+  if (!P.conn) return;
+  if (P.test) return;
+  toast("Verbindung weg – verbinde neu …");
+  clearTimeout(P.retry);
+  P.retry = setTimeout(() => joinHost(RAUM, {
+    open(c) { P.conn = c; c.on("data", onMsg); c.on("close", lost); sendJoin(); toast(""); },
+    error() { lost(); }
+  }), 2500);
+}
+function toast(text, ms) {
+  let t = document.querySelector(".toast");
+  if (!text) { if (t) t.remove(); return; }
+  if (!t) { t = document.createElement("div"); t.className = "toast"; document.body.appendChild(t); }
+  t.textContent = text;
+  clearTimeout(toast.tm);
+  if (ms) toast.tm = setTimeout(() => t.remove(), ms);
+}
+
+// ---------- Nachrichten ----------
+function onMsg(m) {
+  if (!m || !m.t) return;
+  if (m.t === "error") return renderEditor(true, m.msg);
+  if (m.t === "question") {
+    const prev = P.q;
+    P.q = m; P.done = null; P.mode = "quiz";
+    if (m.session) P.session = m.session;
+    ensureGame();
+    setTopic(m.thema, m.ti, m.tCount, m.lz);
+    setPoints(m.score, false);
+    if (prev && prev.ti !== m.ti) return showTopicChange(prev, m);
+    return showQuestion();
+  }
+  if (m.t === "result") return showResult(m);
+  if (m.t === "done") { P.done = m; ensureGame(); setPoints(m.score, false); if (!P.test) saveProg("quiz", { score: m.score, correct: m.correct, total: m.total }); return showDone(); }
+  if (m.t === "rank" && P.done) { P.done.rank = m.rank; P.done.of = m.of; const el = document.getElementById("rank"); if (el) el.textContent = `Platz ${m.rank} von ${m.of}`; }
+}
+
+// ---------- Spiel-Oberfläche ----------
+function ensureGame() {
+  if (document.querySelector(".game")) return;
+  app.innerHTML = `<div class="game">
+    <header class="gtop">
+      <div class="gleft"><button class="lzbtn backb" id="gback" aria-label="Zurück">←</button><button class="lzbtn" id="tlz"><span>📖</span><span class="lbl">Lernzettel</span></button></div>
+      <div class="topic"><small id="tpart"></small><b id="tname"></b></div>
+      <div class="me">${avatarHTML(P.profile, "2.4rem")}<span class="nm">${esc(P.profile.name)}</span><span class="ptsw"><span class="pts" id="pts">0 Punkte</span></span></div>
+    </header>
+    <div class="gbody" id="gbody"><aside class="lz"><iframe id="lzf" title="Lernzettel"></iframe></aside><main class="qa" id="qa"></main></div>
+    ${P.test ? `<div class="testflag">Testmodus</div>` : ""}
+  </div>`;
+  P.shown = 0;
+  P.lzOff = P.mode === "quiz";
+  setTimeout(petMount, 0);
+  document.getElementById("gback").onclick = leaveGame;
+  document.getElementById("tlz").onclick = () => {
+    const narrow = matchMedia("(max-width:960px)").matches;
+    const open = narrow ? P.view === "lz" : !P.lzOff;
+    if (P.mode === "quiz" && !open) {
+      const j = joker();
+      if (j.left <= 0) return toast("Keine Lernzettel-Joker mehr übrig 📕", 2200);
+      j.left--; saveJoker(j);
+      toast(j.left ? `Lernzettel-Joker eingesetzt – noch ${j.left} übrig` : "Letzter Lernzettel-Joker eingesetzt!", 2000);
+    }
+    if (narrow) setView(open ? "q" : "lz");
+    else { P.lzOff = open; setView(P.view); }
+  };
+  setView("q");
+}
+// ---------- Pet: sitzt auf dem Lernzettel und reagiert ----------
+function petMount() {
+  const old = document.getElementById("petw"); if (old) old.remove();
+  clearTimeout(P.petWalkT); clearTimeout(P.petNextT);
+  const id = P.profile && P.profile.pet;
+  if (!id || id === "keins" || !petSVG(id) || !document.querySelector(".game")) return;
+  const w = document.createElement("div");
+  w.id = "petw"; w.className = "pet-wrap";
+  w.innerHTML = petEl(id, "idle");
+  document.querySelector(".game").appendChild(w);
+  document.querySelector(".game").classList.add("has-pet");
+  const el = w.firstElementChild;
+  el.id = "pet"; el.dataset.rest = "idle";
+  el.onclick = () => { petStop(); petPlay(el, "wave"); clearTimeout(el._t); el._t = setTimeout(() => petPlay(el, "idle"), 1700); petLater(); };
+  P.petX = null;
+  requestAnimationFrame(petPlace);
+  petLater();
+}
+// Position: groß auf dem Lernzettel (unten, läuft hin und her) – sonst klein auf dem Lernzettel-Knopf
+function petPlace() {
+  const w = document.getElementById("petw"); if (!w) return;
+  const lz = document.querySelector(".lz"), r = lz.getBoundingClientRect(), size = w.firstElementChild.offsetWidth || 90;
+  if (r.width > 160 && r.height > 160) {
+    w.classList.remove("mini", "tiny");
+    P.petBase = r.left + 12; P.petRange = Math.max(0, r.width - size - 24);
+    if (P.petX == null || P.petX > P.petRange) P.petX = P.petRange;
+    if (!P.petWalking) { w.style.left = P.petBase + P.petX + "px"; }
+    w.style.top = r.bottom - w.firstElementChild.offsetHeight - 4 + "px";
+    P.petBig = true;
+  } else {
+    petStop();
+    P.petBig = false;
+    const b = document.getElementById("tlz").getBoundingClientRect();
+    if (matchMedia("(max-width:560px)").matches) {
+      w.classList.remove("mini"); w.classList.add("tiny");
+      w.style.left = b.left + b.width / 2 - size * 0.23 + "px"; w.style.top = b.top - size * 0.46 + "px";
+    } else {
+      w.classList.remove("tiny"); w.classList.add("mini");
+      w.style.left = b.right + 8 + "px"; w.style.top = b.top - 14 + "px";
+    }
+  }
+}
+// Spazierengehen auf dem Lernzettel
+function petLater() {
+  clearTimeout(P.petNextT);
+  P.petNextT = setTimeout(petWander, 4000 + Math.random() * 5000);
+}
+function petWander() {
+  const w = document.getElementById("petw"), el = document.getElementById("pet");
+  if (!w || !el) return;
+  if (!P.petBig || el.classList.contains("a-cheer") || el.classList.contains("a-cry") || el.classList.contains("a-wave") || matchMedia("(prefers-reduced-motion: reduce)").matches) return petLater();
+  let to = Math.random() * P.petRange;
+  if (Math.abs(to - P.petX) < 40) to = P.petX > P.petRange / 2 ? to * 0.3 : P.petRange - to * 0.3;
+  const dist = Math.abs(to - P.petX), dur = Math.max(0.8, dist / 55);
+  petPlay(el, "walk");
+  el.classList.toggle("flip", to < P.petX);
+  P.petWalking = true;
+  w.style.transition = `left ${dur}s linear`;
+  w.style.left = P.petBase + to + "px";
+  P.petX = to;
+  P.petWalkT = setTimeout(() => {
+    P.petWalking = false; w.style.transition = "";
+    el.classList.remove("flip");
+    petPlay(el, Math.random() < 0.35 ? "side" : "idle");
+    el.dataset.rest = "idle";
+    petLater();
+  }, dur * 1000);
+}
+function petStop() {
+  const w = document.getElementById("petw"), el = document.getElementById("pet");
+  clearTimeout(P.petWalkT);
+  if (!w || !el || !P.petWalking) return;
+  const x = w.getBoundingClientRect().left;
+  w.style.transition = "none"; w.style.left = x + "px";
+  P.petX = x - (P.petBase || 0); P.petWalking = false;
+  el.classList.remove("flip");
+  requestAnimationFrame(() => (w.style.transition = ""));
+}
+function petSay(ok) {
+  const p = document.getElementById("pet"); if (!p) return;
+  petStop(); p.dataset.rest = "idle";
+  petReact(p, ok); petLater();
+}
+window.addEventListener("resize", () => requestAnimationFrame(petPlace));
+
+// Quiz: Lernzettel nur 3-mal (gilt jeweils für die aktuelle Frage)
+function joker() {
+  try { const j = JSON.parse(localStorage.getItem("game-joker") || "null"); if (j && j.s === P.session) return j; } catch (e) {}
+  return { s: P.session, left: 3 };
+}
+function saveJoker(j) { try { localStorage.setItem("game-joker", JSON.stringify(j)); } catch (e) {} }
+function closeLz() {
+  if (matchMedia("(max-width:960px)").matches) { if (P.view === "lz") setView("q"); }
+  else if (!P.lzOff) { P.lzOff = true; setView(P.view); }
+}
+function setView(v) {
+  P.view = v;
+  const narrow = matchMedia("(max-width:960px)").matches;
+  document.getElementById("gbody").className = "gbody " + (v === "lz" ? "show-lz" : "show-q") + (P.lzOff ? " lz-off" : "");
+  const b = document.getElementById("tlz");
+  const open = narrow ? v === "lz" : !P.lzOff;
+  b.classList.toggle("on", open);
+  b.querySelector(".lbl").textContent = P.mode === "quiz"
+    ? (open ? "Lernzettel schließen" : `Lernzettel · ${joker().left}×`)
+    : (narrow && v === "lz" ? "Zu den Fragen" : "Lernzettel");
+  requestAnimationFrame(petPlace);
+}
+function setTopic(thema, ti, tCount, lz, small) {
+  document.getElementById("tname").textContent = thema || "Quiz";
+  document.getElementById("tpart").textContent = small || (tCount > 1 ? `Thema ${ti + 1} von ${tCount}` : "Thema");
+  const src = safeLz(lz) + "?v=1796749116";
+  if (P.lzSrc !== src) { P.lzSrc = src; document.getElementById("lzf").src = src; }
+}
+// Punkte: hochzählen, Pop, „+100“ und Funken
+function setPoints(score, animate) {
+  const el = document.getElementById("pts");
+  if (!el) return;
+  const from = P.shown;
+  P.score = score;
+  if (!animate || score <= from) { P.shown = score; el.textContent = score + " Punkte"; return; }
+  const t0 = performance.now(), dur = 750;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), v = Math.round(from + (score - from) * (1 - Math.pow(1 - k, 3)));
+    el.textContent = v + " Punkte";
+    if (k < 1) requestAnimationFrame(step); else P.shown = score;
+  };
+  requestAnimationFrame(step);
+  el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+  const w = el.parentElement;
+  const plus = document.createElement("span");
+  plus.className = "plus"; plus.textContent = "+" + (score - from);
+  w.appendChild(plus); setTimeout(() => plus.remove(), 1400);
+  const cols = ["#eeb6b7", "#55647c", "#f6d3d3", "#c29d9a", "#d4a94a"];
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement("span");
+    const a = (i / 14) * Math.PI * 2, r = 2.2 + Math.random() * 1.8;
+    s.className = "spark";
+    s.style.background = cols[i % cols.length];
+    s.style.setProperty("--dx", Math.cos(a) * r + "rem");
+    s.style.setProperty("--dy", Math.sin(a) * r + "rem");
+    w.appendChild(s); setTimeout(() => s.remove(), 950);
+  }
+}
+
+function showQuestion() {
+  const q = P.q;
+  closeLz();
+  setView(P.view);
+  document.getElementById("qa").innerHTML = `<div class="qnum">Frage ${q.tqi + 1} von ${q.tTotal}</div>
+    <h1 class="qtext">${esc(q.text)}</h1>
+    <div class="answers">${q.answers.map((a, i) => `<button class="ans ${ANSWER_TAGS[i].cls}" data-i="${i}"><span class="tag">${ANSWER_TAGS[i].sym}</span><span>${esc(a)}</span><span class="mark"></span></button>`).join("")}</div>
+    <div id="fb"></div>`;
+  document.querySelectorAll(".ans").forEach((b) => (b.onclick = () => {
+    if (P.q.answered) return;
+    P.q.answered = true; P.q.choice = +b.dataset.i;
+    document.querySelectorAll(".ans").forEach((x) => (x.disabled = true));
+    b.querySelector(".mark").textContent = "…";
+    P.conn.send({ t: "answer", qi: P.q.qi, choice: P.q.choice });
+  }));
+}
+function showTopicChange(prev, next) {
+  if (P.view === "lz") setView("q");
+  document.getElementById("qa").innerHTML = `<div class="mid pop">
+    <div class="kicker">Thema ${prev.ti + 1} geschafft 🎉</div>
+    <h2>${esc(prev.thema)} ✓</h2>
+    <p class="muted">Weiter geht's mit</p>
+    <div class="nexttopic">${esc(next.thema)}</div>
+    <p class="muted">Der Lernzettel links ist jetzt auch für dieses Thema.</p>
+    <button class="btn" id="go2" style="margin-top:.6rem">Los geht's →</button></div>`;
+  document.getElementById("go2").onclick = showQuestion;
+}
+function showResult(m) {
+  if (!P.q || m.qi !== P.q.qi) return;
+  if (m.choice !== undefined) P.q.choice = m.choice;
+  P.q.answered = true;
+  setPoints(m.score, m.ok && m.gained > 0);
+  petSay(!!m.ok);
+  document.querySelectorAll(".ans").forEach((b) => {
+    const i = +b.dataset.i;
+    b.disabled = true;
+    b.querySelector(".mark").textContent = i === m.right ? "✓" : i === P.q.choice ? "✗" : "";
+    b.classList.toggle("right", i === m.right);
+    b.classList.toggle("wrong", i === P.q.choice && !m.ok);
+    b.classList.toggle("dim", i !== m.right && i !== P.q.choice);
+  });
+  const lastInTopic = P.q.tqi + 1 >= P.q.tTotal, lastAll = P.q.qi + 1 >= P.q.total;
+  document.getElementById("fb").innerHTML = `<div class="fb ${m.ok ? "ok" : "no"} pop"><div class="t">${m.ok ? `Richtig! +${m.gained} Punkte` : "Leider falsch"}
+    <small>${m.ok ? `Platz ${m.rank} von ${m.of}` : `Richtig ist: ${esc(m.rightText)}`}</small></div>
+    <button class="btn" id="next">${lastAll ? "Fertig →" : lastInTopic ? "Nächstes Thema →" : "Weiter →"}</button></div>`;
+  document.getElementById("next").onclick = () => P.conn.send({ t: "next" });
+}
+function showDone() {
+  const d = P.done;
+  const medal = d.rank === 1 ? "🥇" : d.rank === 2 ? "🥈" : d.rank === 3 ? "🥉" : "🏁";
+  document.getElementById("tname").textContent = "Geschafft";
+  document.getElementById("tpart").textContent = "Alle Themen";
+  document.getElementById("qa").innerHTML = `<div class="mid pop">${avatarHTML(P.profile, "6rem")}
+    <h2>Geschafft! ${medal}</h2>
+    <div class="big">${d.score} Punkte</div>
+    ${d.parts ? `<div class="parts">${d.parts.map((x) => `<span>${esc(x.thema)}: ${x.correct}/${x.total}</span>`).join("")}</div>` : ""}
+    <p class="muted">${d.correct} von ${d.total} Fragen richtig · <span id="rank">Platz ${d.rank} von ${d.of}</span></p>
+    <div class="stack" style="max-width:18rem;margin:1.2rem auto 0">${P.test ? `<button class="btn" id="again">Nochmal testen</button>` : ""}<button class="btn ghost" id="back">${P.test ? "Zum Lernpfad" : "Zur Startseite"}</button></div></div>`;
+  setTimeout(() => petSay(true), 300);
+  document.getElementById("back").onclick = () => (P.test ? renderPath() : location.href = home());
+  const again = document.getElementById("again"); if (again) again.onclick = startTest;
+}
+
+// ---------- Übungen (lokal, mit Lernzettel, ohne Punkte) ----------
+function startPractice(k) {
+  const U = UEBUNGEN[k];
+  P.mode = "practice"; P.test = false; P.q = null; P.done = null;
+  P.prac = { k, U, i: 0, correct: 0, solved: [] };
+  app.innerHTML = "";
+  ensureGame();
+  setTopic(U.thema, 0, 1, U.lernzettel, U.titel);
+  pracShow();
+}
+function pracPill() { document.getElementById("pts").textContent = `${P.prac.correct}/${P.prac.U.aufgaben.length} richtig`; }
+function pracShow() {
+  const { U, i } = P.prac, a = U.aufgaben[i], qa = document.getElementById("qa");
+  pracPill();
+  const KIND = { bauen: " · Baukasten", luecke: " · Periodensystem", namen: " · Namens-Puzzle", sortieren: " · Sortieren" };
+  const head = `<div class="qnum">Aufgabe ${i + 1} von ${U.aufgaben.length}${KIND[a.typ] || ""}</div><h1 class="qtext">${esc(a.frage)}</h1>`;
+  if (a.typ === "mc") {
+    qa.innerHTML = head + `<div class="answers">${a.antworten.map((x, j) => `<button class="ans ${ANSWER_TAGS[j].cls}" data-i="${j}"><span class="tag">${ANSWER_TAGS[j].sym}</span><span>${esc(x)}</span><span class="mark"></span></button>`).join("")}</div><div id="fb"></div>`;
+    qa.querySelectorAll(".ans").forEach((b) => (b.onclick = () => {
+      const c = +b.dataset.i, ok = c === a.richtig;
+      if (ok) P.prac.correct++;
+      qa.querySelectorAll(".ans").forEach((x) => {
+        const j = +x.dataset.i; x.disabled = true;
+        x.querySelector(".mark").textContent = j === a.richtig ? "✓" : j === c ? "✗" : "";
+        x.classList.toggle("right", j === a.richtig); x.classList.toggle("wrong", j === c && !ok); x.classList.toggle("dim", j !== a.richtig && j !== c);
+      });
+      pracFeedback(ok, ok ? "Richtig!" : "Leider falsch", ok ? "Weiter so." : "Richtig ist: " + a.antworten[a.richtig]);
+    }));
+  } else if (window.MINIGAMES && MINIGAMES[a.typ]) {
+    qa.innerHTML = head + `<div id="gm"></div><div id="fb"></div>`;
+    MINIGAMES[a.typ](document.getElementById("gm"), a, (clean, mistakes) => {
+      if (clean && !P.prac.solved[i]) { P.prac.solved[i] = true; P.prac.correct++; }
+      pracFeedback(clean, clean ? "Perfekt! 🎉" : "Geschafft!", clean ? "Alles beim ersten Versuch richtig." : `Mit ${mistakes} Fehlversuch${mistakes === 1 ? "" : "en"} – nächstes Mal klappt's ohne!`);
+    });
+  } else {
+    qa.innerHTML = head + `<p class="tip">💡 ${esc(a.tipp || "")}</p><div class="mbwrap" id="mbw"></div><div id="fb"></div>`;
+    P.builder = moleculeBuilder(document.getElementById("mbw"), { target: a.ziel });
+    pracCheckBar();
+  }
+}
+function pracCheckBar() {
+  document.getElementById("fb").innerHTML = `<div class="fb act"><div class="t">Fertig gebaut?<small>Wird geprüft: Sind alle Bindungen voll und ist es ${P.prac.U.aufgaben[P.prac.i].ziel === "keton" ? "ein Keton" : "ein Aldehyd"}?</small></div>
+    <button class="btn" id="check">Abgeben</button></div>`;
+  document.getElementById("check").onclick = () => {
+    const r = P.builder.check(), i = P.prac.i;
+    if (r.ok) {
+      if (!P.prac.solved[i]) { P.prac.solved[i] = true; P.prac.correct++; }
+      pracFeedback(true, "Richtig gebaut! 🎉", r.msg);
+    } else {
+      petSay(false);
+      document.getElementById("fb").innerHTML = `<div class="fb no pop"><div class="t">Noch nicht ganz<small>${esc(r.msg)}</small></div>
+        <button class="btn" id="again">Weiterbauen</button><button class="btn ghost" id="skip" style="background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff">Überspringen</button></div>`;
+      document.getElementById("again").onclick = pracCheckBar;
+      document.getElementById("skip").onclick = pracNext;
+    }
+  };
+}
+function pracFeedback(ok, title, text) {
+  pracPill();
+  petSay(ok);
+  const last = P.prac.i + 1 >= P.prac.U.aufgaben.length;
+  document.getElementById("fb").innerHTML = `<div class="fb ${ok ? "ok" : "no"} pop"><div class="t">${esc(title)}<small>${esc(text)}</small></div>
+    <button class="btn" id="next">${last ? "Fertig →" : "Weiter →"}</button></div>`;
+  document.getElementById("next").onclick = pracNext;
+}
+function pracNext() {
+  P.prac.i++;
+  if (P.prac.i < P.prac.U.aufgaben.length) return pracShow();
+  const { k, U, correct } = P.prac, total = U.aufgaben.length;
+  saveProg(k, { correct, total });
+  pracPill();
+  document.getElementById("tpart").textContent = U.titel;
+  document.getElementById("tname").textContent = "Geschafft";
+  const nextLabel = k === "u1" ? "Übung 2 ist jetzt frei!" : "Das Quiz ist jetzt frei! 🏆";
+  document.getElementById("qa").innerHTML = `<div class="mid pop">${avatarHTML(P.profile, "6rem")}
+    <h2>${esc(U.titel)} geschafft!</h2>
+    <div class="big">${correct}/${total} richtig</div>
+    <p class="muted">${nextLabel}</p>
+    <div class="stack" style="max-width:18rem;margin:1.2rem auto 0"><button class="btn" id="tp">Zum Lernpfad →</button><button class="btn ghost" id="rp">Übung wiederholen</button></div></div>`;
+  setTimeout(() => petSay(true), 300);
+  document.getElementById("tp").onclick = renderPath;
+  document.getElementById("rp").onclick = () => startPractice(k);
+}
+
+// ---------- Testmodus: lokales Quiz ohne Spielleitung ----------
+function startTest() {
+  const F = flattenQuiz(window.TESTQUIZ), POINTS = 100;
+  P.test = true; P.done = null; P.q = null; P.mode = "quiz"; P.session = "test-" + Date.now();
+  P.profile = P.profile || loadProfile() || cleanProfile({ name: "Testspieler", frame: "schlicht" });
+  const me = { qi: 0, score: 0, answers: [] };
+  const reply = (m) => setTimeout(() => onMsg(m), 200);
+  const ask = () => {
+    if (me.qi >= F.length) {
+      const parts = []; F.forEach((f, i) => { let x = parts[f.ti]; if (!x) x = parts[f.ti] = { thema: f.thema, correct: 0, total: 0 }; x.total++; if (me.answers[i]) x.correct++; });
+      const correct = me.answers.filter(Boolean).length;
+      return reply({ t: "done", score: me.score, correct, total: F.length, parts, rank: Math.max(1, 6 - correct), of: 8 });
+    }
+    const f = F[me.qi];
+    reply({ t: "question", qi: me.qi, total: F.length, text: f.frage, answers: f.antworten, score: me.score, thema: f.thema, ti: f.ti, tCount: f.tCount, tqi: f.tqi, tTotal: f.tTotal, lz: f.lernzettel });
+  };
+  P.conn = { send(m) {
+    if (m.t === "answer" && m.qi === me.qi && me.answers[me.qi] === undefined) {
+      const f = F[me.qi], ok = m.choice === f.richtig;
+      me.answers[me.qi] = ok;
+      if (ok) me.score += POINTS;
+      reply({ t: "result", qi: me.qi, ok, choice: m.choice, gained: ok ? POINTS : 0, right: f.richtig, rightText: f.antworten[f.richtig], score: me.score, rank: Math.max(1, 6 - me.answers.filter(Boolean).length), of: 8 });
+    } else if (m.t === "next" && me.answers[me.qi] !== undefined) { me.qi++; ask(); }
+  } };
+  app.innerHTML = "";
+  ask();
+}
+
+// ---------- Start ----------
+if (params.has("avatar")) renderEditor(false);
+else renderConfirm();
+</script>
+</body>
+</html>

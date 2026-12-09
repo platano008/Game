@@ -1,0 +1,604 @@
+@import url("https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;700&family=Inter+Tight:wght@500;600;700;800&display=swap");
+
+:root{
+  /* Palette aus dem Poster: 836763 c29d9a 55647c 29201b eeb6b7 */
+  --c1:#f6d3d3; --c2:#eeb6b7; --c3:#c29d9a; --c4:#a8817c; --c5:#836763;
+  --c6:#7d8ca5; --c7:#55647c; --c8:#475469; --c9:#3a3230; --c10:#29201b;
+  --bg:#ece6e3; --card:#f8f4f2; --ink:#29201b; --muted:#7a6a66; --line:#dccfcb;
+  --brand:#55647c; --brand-deep:#475469; --brand-ink:#ffffff;
+  --lime:#eeb6b7;
+  --grad:linear-gradient(160deg,#5d6d87 0%,#55647c 50%,#4a576d 100%);
+  --a0:#55647c; --a1:#29201b; --a2:#836763; --a3:#eeb6b7;
+  --ok:#55647c; --bad:#d9534f;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"Inter Tight",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Archivo Black","Inter Tight",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;color:var(--ink);font:1.0625rem/1.45 var(--sans);background:var(--bg);
+  background-image:radial-gradient(rgba(41,32,27,.08) 1px,transparent 1px);background-size:1.15rem 1.15rem;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;cursor:pointer}
+a{color:var(--brand)}
+
+/* Marke */
+.brand{display:flex;align-items:center;gap:.75rem}
+.brand .logo{width:2.5rem;height:2.5rem;flex:none;border-radius:.75rem;background:var(--brand);display:grid;place-items:center}
+.brand .logo svg{width:1.75rem;height:1.75rem}
+.brand .name{font:700 1.25rem/1 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.brand .sub{font:500 .75rem/1.2 var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:.25rem}
+
+/* Knöpfe */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;border:0;border-radius:1rem;
+  padding:.95rem 1.4rem;font:700 .95rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;
+  background:var(--ink);color:#fff;text-decoration:none;transition:transform .08s,background .15s}
+.btn:hover{background:var(--brand)}
+.btn:active{transform:scale(.97)}
+.btn.lime{background:var(--lime);color:var(--ink)}
+.btn.lime:hover{background:var(--c2)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:#fff}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+
+/* Flächen */
+.card{background:var(--card);border-radius:1.75rem;padding:1.5rem;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.card.blue{background:var(--brand);color:#fff}
+.mono{font-family:var(--mono)}
+.kicker{font:500 .8rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+input.field{width:100%;font:700 1.375rem/1.2 var(--mono);padding:.9rem 1rem;border-radius:1rem;border:1.5px solid var(--line);
+  background:#fff;color:var(--ink);outline:none;text-align:center;letter-spacing:.04em}
+input.field::placeholder{font-size:1rem;font-weight:500;color:#a3a19a;letter-spacing:0}
+input.field:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(85,100,124,.2)}
+label.lbl{display:block;font:500 .75rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:1rem 0 .5rem}
+.muted{color:var(--muted)}
+.err{font-family:var(--mono);font-size:.875rem;color:#8a1c20;background:#fde4e4;padding:.6rem .75rem;border-radius:.75rem;margin-top:.75rem}
+
+/* Antwort-Kacheln */
+.tag{display:inline-grid;place-items:center;width:1.8em;height:1.8em;border-radius:.3em;background:rgba(255,255,255,.2);
+  font:700 1em/1 var(--mono);flex:none}
+.a0{background:var(--a0);color:#fff}
+.a1{background:var(--a1);color:var(--c2)}
+.a2{background:var(--a2);color:#fff}
+.a3{background:var(--a3);color:var(--ink)}
+.a3 .tag{background:rgba(41,32,27,.1)}
+.a1 .tag{background:rgba(238,182,183,.18)}
+
+.pill{display:inline-flex;align-items:center;gap:.5em;padding:.5em .9em;border-radius:999px;background:#fff;
+  font:500 1rem/1.2 var(--mono);box-shadow:inset 0 0 0 1px var(--line)}
+.dot{width:.5em;height:.5em;border-radius:50%;background:var(--ok)}
+.dot.off{background:#b4b2aa}
+
+/* ASCII-Kunst */
+pre.ascii{margin:0;font:500 13px/1 var(--mono);color:inherit;letter-spacing:0;white-space:pre;user-select:none;pointer-events:none}
+
+@keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+
+/* Avatare mit Rahmen */
+.av{--avs:2.4em;--ring:#836763;width:var(--avs);height:var(--avs);flex:none;border-radius:50%;position:relative;display:inline-grid;place-items:center;
+  padding:calc(var(--avs) * .11);vertical-align:middle;isolation:isolate}
+.av::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ring);z-index:-1}
+.av .in{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#836763;color:#fff;
+  font:700 calc(var(--avs) * .32)/1 var(--mono);box-shadow:0 0 0 calc(var(--avs) * .025) rgba(255,255,255,.85)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes avglow{0%,100%{box-shadow:0 0 calc(var(--avs) * .12) calc(var(--avs) * .01) rgba(238,182,183,.7)}50%{box-shadow:0 0 calc(var(--avs) * .28) calc(var(--avs) * .05) rgba(238,182,183,1)}}
+.av::before{display:none}
+.av .in{box-shadow:none}
+.f-glow{animation:avglow 2.8s ease-in-out infinite}
+.f-neon{box-shadow:0 0 calc(var(--avs) * .16) rgba(143,164,255,.7),0 0 calc(var(--avs) * .34) rgba(143,164,255,.35)}
+.neon-tube{filter:drop-shadow(0 0 2px #8fa4ff)}
+.f-schlicht .in,.f-karte .in,.f-gold .in{background:#836763}.f-glow .in,.f-engel .in{background:#c29d9a}.f-neon .in,.f-silber .in,.f-nerd .in{background:#55647c}
+.f-kette .in{background:#3a3230}.f-regenbogen .in{background:#836763}.f-atom .in{background:#475469}.f-banane .in{background:#a8817c}.f-kugel .in{background:#7d8ca5}
+@media (prefers-reduced-motion:reduce){.av,.av::before,.av::after{animation:none !important}}
+.btn.small{padding:.7rem 1rem;font-size:.8rem;border-radius:.8rem}
+/* Avatar-Editor */
+.aved{text-align:left}
+.aved-top{display:flex;align-items:center;gap:1.4rem;margin-bottom:.4rem}
+.aved-title{margin:.2rem 0 0;font-size:1.7rem;letter-spacing:-.02em}
+.frames{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.fr{border:0;background:var(--bg);border-radius:1rem;padding:.6rem .2rem .5rem;display:flex;flex-direction:column;align-items:center;gap:.4rem;color:var(--ink)}
+.fr small{font:600 .68rem/1.1 var(--mono);text-align:center}
+.fr.on{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.sw{aspect-ratio:1;border:0;border-radius:.8rem;box-shadow:inset 0 0 0 1px rgba(41,32,27,.12);transition:transform .1s}
+.sw.on{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink);transform:scale(.92)}
+.photo-row{display:flex;gap:.6rem;flex-wrap:wrap}
+.photo-row .btn{cursor:pointer}
+.display{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:-.01em;line-height:.92}
+/* ---------- Pets ---------- */
+.pet{width:5.6rem;height:5.6rem;position:relative;cursor:pointer}
+.pet svg{width:100%;height:100%;overflow:visible;display:block}
+.pet svg g{transform-box:view-box}
+/* Gesichts-Zustände */
+.pet .joy-eyes,.pet .cry-eyes,.pet .m-happy,.pet .m-cry,.pet .tears{display:none}
+.pet.a-wave .m-neutral{display:none}.pet.a-wave .m-happy{display:inline}
+.pet.a-cheer .eyes,.pet.a-cheer .m-neutral{display:none}.pet.a-cheer .joy-eyes,.pet.a-cheer .m-happy{display:inline}
+.pet.a-cry .eyes,.pet.a-cry .m-neutral{display:none}.pet.a-cry .cry-eyes,.pet.a-cry .m-cry,.pet.a-cry .tears{display:inline}
+.pet .p-rubL,.pet .p-rubR,.pet .p-rubF,.pet .p-upL,.pet .p-upR,.pet .p-upF{display:none}
+.pet.a-wave .p-upR,.pet.a-cheer .p-upL,.pet.a-cheer .p-upR,.pet.a-cheer .p-upF{display:inline}
+.pet.a-wave .p-armR,.pet.a-cheer .p-armL,.pet.a-cheer .p-armR,.pet.a-cheer .p-armF{visibility:hidden}
+.pet.a-cry .p-rubL,.pet.a-cry .p-rubR,.pet.a-cry .p-rubF{display:inline}
+.pet.a-cry .p-armL,.pet.a-cry .p-armR,.pet.a-cry .p-armF{visibility:hidden}
+/* Blinzeln + Atmen (immer) */
+.pet .eyes{transform-box:fill-box;transform-origin:center;animation:pblink 4.2s infinite}
+@keyframes pblink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+.pet.a-idle .p-all,.pet.a-side .p-all{animation:pbreathe 2.8s ease-in-out infinite}
+@keyframes pbreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.975)}}
+.pet.a-idle .p-head,.pet.a-side .p-head{animation:pnod 5.6s ease-in-out infinite}
+@keyframes pnod{0%,100%{transform:rotate(0)}30%{transform:rotate(-2.5deg)}60%{transform:rotate(2deg)}}
+.pet .p-ears{animation:pear 6s ease-in-out infinite}
+@keyframes pear{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-5deg)}94%{transform:rotate(4deg)}97%{transform:rotate(-2deg)}}
+.pet .p-tail{animation:ptail 1.8s ease-in-out infinite alternate}
+@keyframes ptail{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+/* Winken */
+.pet.a-wave .p-upR{animation:pwave .42s ease-in-out infinite alternate}
+@keyframes pwave{from{transform:rotate(8deg)}to{transform:rotate(-18deg)}}
+.pet.a-wave .p-head{animation:pwavehead 1.6s ease-in-out infinite}
+@keyframes pwavehead{0%,100%{transform:rotate(0)}20%,75%{transform:rotate(4deg)}}
+.pet.a-wave .p-all{animation:pbreathe 1.6s ease-in-out infinite}
+/* Jubeln */
+.pet.a-cheer .p-all{animation:pjump .9s cubic-bezier(.3,.7,.4,1) infinite}
+@keyframes pjump{0%{transform:translateY(0) scale(1.12,.86)}12%{transform:translateY(0) scale(.94,1.08)}45%{transform:translateY(-22px) scale(.97,1.04)}75%{transform:translateY(0) scale(1.1,.9)}100%{transform:translateY(0) scale(1.12,.86)}}
+.pet.a-cheer .p-upL{animation:pcheerL .45s ease-in-out infinite alternate}
+.pet.a-cheer .p-upR,.pet.a-cheer .p-upF{animation:pcheerR .45s ease-in-out infinite alternate}
+@keyframes pcheerL{from{transform:rotate(-4deg)}to{transform:rotate(16deg)}}
+@keyframes pcheerR{from{transform:rotate(4deg)}to{transform:rotate(-16deg)}}
+.pet.a-cheer .p-legL{animation:pkickL .9s ease-in-out infinite}
+.pet.a-cheer .p-legR{animation:pkickR .9s ease-in-out infinite}
+@keyframes pkickL{0%,20%,80%,100%{transform:rotate(0)}45%{transform:rotate(14deg)}}
+@keyframes pkickR{0%,20%,80%,100%{transform:rotate(0)}45%{transform:rotate(-14deg)}}
+/* Weinen */
+.pet.a-cry .p-all{animation:psob .5s ease-in-out infinite}
+@keyframes psob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(1px) scale(1.02,.97)}}
+.pet.a-cry .p-head{animation:pcryhead 1s ease-in-out infinite}
+@keyframes pcryhead{0%,100%{transform:translateY(2px) rotate(-3deg)}50%{transform:translateY(3px) rotate(3deg)}}
+.pet.a-cry .p-rubL{animation:prubL .5s ease-in-out infinite alternate}
+.pet.a-cry .p-rubR{animation:prubR .5s ease-in-out infinite alternate}
+.pet.a-cry .p-rubF{animation:prubR .5s ease-in-out infinite alternate}
+@keyframes prubL{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes prubR{from{transform:rotate(7deg)}to{transform:rotate(-7deg)}}
+.pet.a-cry .m-cry{transform-box:fill-box;transform-origin:center;animation:pwail .5s ease-in-out infinite alternate}
+@keyframes pwail{from{transform:scale(1,.7)}to{transform:scale(1.1,1.25)}}
+.pet .drop{animation:pdrop 1s ease-in infinite;opacity:0}
+.pet .d1{animation-delay:.33s}.pet .d2{animation-delay:.66s}
+@keyframes pdrop{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(var(--tx,-1.5px),16px) scale(1);opacity:0}}
+.pet .tears > :nth-child(n+4){--tx:1.5px}
+/* Laufen (Seitenansicht) */
+/* Laufen seitlich: Kontakt – Durchschwung (Bein angehoben) – Kontakt, Körper federt zweimal pro Schritt */
+.pet.a-walk .p-all{animation:pbob .7s ease-in-out infinite}
+@keyframes pbob{0%,50%,100%{transform:translateY(0) rotate(2deg) scale(1.02,.98)}25%,75%{transform:translateY(-3.5px) rotate(2deg) scale(.99,1.02)}}
+.pet.a-walk .p-legF,.pet.a-walk .p-legB{animation:pleg .7s linear infinite}
+.pet.a-walk .p-legB{animation-delay:-.35s}
+@keyframes pleg{0%{transform:rotate(-30deg)}10%{transform:rotate(-24deg)}50%{transform:rotate(28deg)}62%{transform:translateY(-5px) rotate(16deg)}80%{transform:translateY(-4px) rotate(-14deg)}100%{transform:rotate(-30deg)}}
+.pet.a-walk .p-armF,.pet.a-walk .p-armB{animation:parm .7s ease-in-out infinite}
+.pet.a-walk .p-armF{animation-delay:-.35s}
+@keyframes parm{0%,100%{transform:rotate(-28deg)}50%{transform:rotate(26deg)}}
+.pet.a-walk .p-head{animation:pwalkhead .7s ease-in-out infinite}
+@keyframes pwalkhead{0%,50%,100%{transform:translateY(.6px) rotate(-1.5deg)}25%,75%{transform:translateY(-.4px) rotate(1.2deg)}}
+.pet.a-walk .p-ears,.pet.a-walkdown .p-ears,.pet.a-walkup .p-ears{animation:pwalkear .35s ease-in-out infinite alternate}
+@keyframes pwalkear{from{transform:rotate(-5deg)}to{transform:rotate(4deg)}}
+.pet.a-walk .p-tail,.pet.a-walkdown .p-tail,.pet.a-walkup .p-tail{animation:ptail .35s ease-in-out infinite alternate}
+.pet.a-walk .p-torso{animation:ptorso .35s ease-in-out infinite alternate}
+@keyframes ptorso{from{transform:rotate(-1deg)}to{transform:rotate(1.5deg)}}
+/* Laufen nach vorne / nach hinten: Beine heben sich abwechselnd, Körper wiegt hin und her */
+.pet.a-walkdown .p-all,.pet.a-walkup .p-all{animation:pwaddle .7s ease-in-out infinite}
+@keyframes pwaddle{0%,100%{transform:translateY(0) rotate(-3deg)}25%{transform:translateY(-3px) rotate(0)}50%{transform:translateY(0) rotate(3deg)}75%{transform:translateY(-3px) rotate(0)}}
+.pet.a-walkdown .p-legL,.pet.a-walkup .p-legL,.pet.a-walkdown .p-legR,.pet.a-walkup .p-legR{animation:pstep .7s ease-in-out infinite}
+.pet.a-walkdown .p-legR,.pet.a-walkup .p-legR{animation-delay:-.35s}
+@keyframes pstep{0%,50%,100%{transform:translateY(0) scale(1,1)}22%{transform:translateY(-6px) scale(1.05,.78)}}
+.pet.a-walkdown .p-armL,.pet.a-walkup .p-armL,.pet.a-walkdown .p-armR,.pet.a-walkup .p-armR{animation:parmfb .7s ease-in-out infinite}
+.pet.a-walkdown .p-armL,.pet.a-walkup .p-armL{animation-delay:-.35s}
+@keyframes parmfb{0%,100%{transform:rotate(-12deg) translateY(-1px)}50%{transform:rotate(10deg) translateY(1px)}}
+.pet.a-walkdown .p-head,.pet.a-walkup .p-head{animation:pheadfb .7s ease-in-out infinite}
+@keyframes pheadfb{0%,100%{transform:rotate(2deg)}50%{transform:rotate(-2deg)}}
+.pet.a-walkdown .p-torso,.pet.a-walkup .p-torso{animation:ptorsofb .35s ease-in-out infinite alternate}
+@keyframes ptorsofb{from{transform:scale(1,1)}to{transform:scale(1.02,.97)}}
+.pet.a-side .p-armF{animation:pswing 2.8s ease-in-out infinite}
+@keyframes pswing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+/* Laufen über eine Fläche (Wrapper) */
+.pet-walker{position:absolute;bottom:0;left:0;animation:pwalkx 9s linear infinite}
+.pet-walker .pet{transform:scaleX(1)}
+@keyframes pwalkx{0%{left:0;transform:scaleX(1)}46%{left:calc(100% - var(--pw,5.6rem));transform:scaleX(1)}50%{left:calc(100% - var(--pw,5.6rem));transform:scaleX(-1)}96%{left:0;transform:scaleX(-1)}100%{left:0;transform:scaleX(1)}}
+.pet-wrap{position:fixed;z-index:30;transition:left .35s ease,top .35s ease,transform .35s ease;pointer-events:none}
+.pet-wrap .pet{pointer-events:auto}
+.pet-wrap.mini{transform:scale(.62);transform-origin:0 0}
+.pet-say{position:absolute;left:50%;bottom:100%;transform:translate(-50%,0);background:var(--ink);color:var(--c2);font:700 .75rem/1 var(--mono);
+  padding:.45rem .6rem;border-radius:.6rem;white-space:nowrap;opacity:0;pointer-events:none}
+.pet-say.show{animation:petsay 2s ease forwards}
+@keyframes petsay{0%{opacity:0;transform:translate(-50%,.4rem)}12%,75%{opacity:1;transform:translate(-50%,-.2rem)}100%{opacity:0;transform:translate(-50%,-.6rem)}}
+.pet-fx{position:absolute;left:50%;top:30%;color:#e0607e;font-size:1.1rem;pointer-events:none;animation:petfx 1.2s ease-out forwards}
+@keyframes petfx{0%{transform:translate(-50%,0) scale(.4);opacity:0}20%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(1.1);opacity:0}}
+.pets{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem}
+.pt{border:0;background:var(--bg);border-radius:1rem;padding:.4rem .1rem .45rem;display:flex;flex-direction:column;align-items:center;gap:.2rem;color:var(--ink);min-width:0}
+.pt .pet{width:2.8rem;height:2.8rem}
+.pt .none{width:2.8rem;height:2.8rem;display:grid;place-items:center;font-size:1.3rem;opacity:.5}
+.pt small{font:600 .62rem/1.1 var(--mono)}
+.pt.on{background:#fff;box-shadow:0 0 0 2px var(--ink)}
+@media (max-width:420px){.pets{grid-template-columns:repeat(3,1fr)}}
+
+.pet-wrap.mini .pet-say{bottom:auto;top:105%}
+.pet-wrap.tiny{transform:scale(.46);transform-origin:0 0}
+.pet-wrap.tiny .pet-say{font-size:1.4rem;padding:.6rem .8rem;bottom:auto;top:105%}
+@media (max-width:560px){.game.has-pet .gtop{padding-top:2.2rem}}
+.pet.flip svg{transform:scaleX(-1)}
+.pet-wrap .pet{width:5.6rem;height:6.2rem}
+.pt .pet{width:2.8rem;height:3.1rem}
+/* Deko-Rahmen */
+.av .dk,.av .dkb{position:absolute;inset:calc(var(--avs) * -.35);pointer-events:none}
+.av .dk svg,.av .dkb svg{width:100%;height:100%;overflow:visible;display:block}
+.av .dk{z-index:2}.av .dkb{z-index:-2}
+.av svg g[class^="dk-"]{transform-box:fill-box}
+.f-engel{box-shadow:0 0 calc(var(--avs) * .18) rgba(243,223,160,.9)}
+.dk-wob{transform-origin:50% 100%;animation:dkwob 2.6s ease-in-out infinite}
+@keyframes dkwob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.dk-card{transform-origin:50% 100%;animation:dkcard 2.2s ease-in-out infinite}
+@keyframes dkcard{0%,60%,100%{transform:translateY(0) rotate(0)}70%{transform:translateY(-12%) rotate(-8deg)}80%{transform:translateY(-12%) rotate(6deg)}}
+.dk-halo{transform-box:fill-box;transform-origin:center;animation:dkhalo 2.4s ease-in-out infinite}
+@keyframes dkhalo{0%,100%{transform:translateY(0)}50%{transform:translateY(-6%)}}
+.dk-wingL{transform-origin:100% 40%;animation:dkwingL 1.2s ease-in-out infinite}
+.dk-wingR{transform-origin:0% 40%;animation:dkwingR 1.2s ease-in-out infinite}
+@keyframes dkwingL{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+@keyframes dkwingR{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+.dk-snow circle{animation:dksnow 3.4s linear infinite}
+.dk-snow circle:nth-child(2n){animation-duration:4.2s;animation-delay:-1.4s}.dk-snow circle:nth-child(3n){animation-duration:2.9s;animation-delay:-2.2s}
+@keyframes dksnow{0%{transform:translateY(-10px);opacity:0}15%{opacity:1}100%{transform:translateY(95px);opacity:0}}
+.frames{grid-template-columns:repeat(4,1fr)}
+.fr{padding:.75rem .2rem .55rem}
+@media (prefers-reduced-motion:reduce){.av .dk *,.av .dkb *{animation:none !important}}
+/* ---------- Auswahl: Übung 1 → Übung 2 → Quiz ---------- */
+.village{min-height:100dvh;display:grid;grid-template-rows:auto 1fr;background:var(--bg)}
+.wtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.6rem;padding:.8rem clamp(.8rem,2vw,1.4rem) .5rem}
+.wtop .back{justify-self:start}
+.wtop .title{text-align:center;font:400 clamp(1.3rem,3.4vw,2.2rem)/1 var(--display);text-transform:uppercase;color:var(--ink)}
+.wtop .right{justify-self:end;display:flex;align-items:center;gap:.6rem}
+.wtop .me{display:flex;align-items:center;gap:.5rem;font-weight:700}
+@media (max-width:560px){.wtop .me .nm{display:none}}
+.stepsw{position:relative;align-self:center;justify-self:center;width:min(36rem,100%);padding:1rem clamp(1rem,4vw,1.5rem) 2rem}
+.steps{display:flex;flex-direction:column;gap:3.6rem;list-style:none;margin:0;padding:0}
+.steps li{position:relative}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:1.6rem;top:50%;height:calc(100% + 3.6rem);border-left:3px dashed var(--ink);transform:translateX(-50%);opacity:.55}
+.step{display:grid;grid-template-columns:3.2rem 1fr;align-items:center;gap:.8rem;width:100%;text-align:left;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:var(--ink)}
+.step .card{display:flex;align-items:center;gap:1rem;background:var(--card);border-radius:1.25rem;padding:1.1rem 1.2rem;box-shadow:inset 0 0 0 2px var(--ink),0 5px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.step:active .card{transform:translateY(4px);box-shadow:inset 0 0 0 2px var(--ink),0 1px 0 var(--ink)}
+.step .num{position:relative;z-index:1;width:3.2rem;height:3.2rem;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--c2);font:400 1.4rem/1 var(--display);box-shadow:0 0 0 5px var(--bg)}
+.step .txt{flex:1;min-width:0;font:400 1.25rem/1.1 var(--display);text-transform:uppercase}
+.step .txt small{display:block;font:500 .8rem/1.3 var(--mono);text-transform:none;color:var(--muted);margin-top:.3rem}
+.step .go{flex:none;font-size:1.4rem}
+.step.cur .card{background:var(--c2)}
+.step.cur .num{background:var(--c2);color:var(--ink);box-shadow:0 0 0 5px var(--bg),inset 0 0 0 3px var(--ink)}
+.step.done .num{background:var(--c7);color:#fff}
+.step.lock{color:#9b8e89;cursor:default}
+.step.lock .card{background:#ebe4e0;box-shadow:inset 0 0 0 2px #cdbfb9}
+.step.lock .num{background:#cdbfb9;color:#fff}
+.step.lock:active .card{transform:none;box-shadow:inset 0 0 0 2px #cdbfb9}
+.fr .av.f-kugel{margin-bottom:.5rem}
+
+/* ---------- Weitere Begleiter-Animationen ---------- */
+.pet .sleep-eyes,.pet .m-o,.pet .p-fx > g{display:none}
+.pet .look{animation:none}
+/* Hüpfen */
+.pet.a-hop .p-all{animation:phop 1.3s ease-in-out infinite}
+@keyframes phop{0%,64%,100%{transform:translateY(0) scale(1,1)}6%{transform:translateY(0) scale(1.08,.9)}14%{transform:translateY(-11px) scale(.96,1.05)}22%{transform:translateY(0) scale(1.08,.9)}30%{transform:translateY(-9px) scale(.97,1.04)}38%{transform:translateY(0) scale(1.06,.92)}46%{transform:translateY(-7px) scale(.98,1.03)}54%{transform:translateY(0) scale(1.04,.95)}}
+.pet.a-hop .p-ears{animation:phopear 1.3s ease-in-out infinite}
+@keyframes phopear{0%,64%,100%{transform:rotate(0)}14%,30%,46%{transform:rotate(-6deg)}22%,38%,54%{transform:rotate(5deg)}}
+.pet.a-hop .m-neutral{display:none}.pet.a-hop .m-happy{display:inline}
+/* Tanzen */
+.pet.a-dance .p-all{animation:pdance .8s ease-in-out infinite}
+@keyframes pdance{0%,100%{transform:translateX(-3px) translateY(0) rotate(-6deg)}25%{transform:translateX(0) translateY(-4px) rotate(0)}50%{transform:translateX(3px) translateY(0) rotate(6deg)}75%{transform:translateX(0) translateY(-4px) rotate(0)}}
+.pet.a-dance .p-upL,.pet.a-dance .p-upR{display:inline}.pet.a-dance .p-armL,.pet.a-dance .p-armR{visibility:hidden}
+.pet.a-dance .p-upL{animation:pcheerL .4s ease-in-out infinite alternate}.pet.a-dance .p-upR{animation:pcheerR .4s ease-in-out infinite alternate-reverse}
+.pet.a-dance .p-legL{animation:pkickL .8s ease-in-out infinite}.pet.a-dance .p-legR{animation:pkickR .8s ease-in-out infinite;animation-delay:-.4s}
+.pet.a-dance .eyes,.pet.a-dance .m-neutral{display:none}.pet.a-dance .joy-eyes,.pet.a-dance .m-happy{display:inline}
+.pet.a-dance .fx-note{display:inline;animation:pfx 1.6s ease-out infinite}.pet.a-dance .fx-note.n2{animation-delay:-.8s}
+/* Schlafen */
+.pet.a-sleep .p-all{animation:psleep 3.2s ease-in-out infinite}
+@keyframes psleep{0%,100%{transform:translateY(3px) scale(1.04,.93)}50%{transform:translateY(2px) scale(1.06,.9)}}
+.pet.a-sleep .p-head{animation:psleephead 3.2s ease-in-out infinite}
+@keyframes psleephead{0%,100%{transform:translateY(3px) rotate(7deg)}50%{transform:translateY(4px) rotate(9deg)}}
+.pet.a-sleep .eyes,.pet.a-sleep .m-neutral{display:none}.pet.a-sleep .sleep-eyes{display:inline}
+.pet.a-sleep .fx-z{display:inline}
+.pet.a-sleep .fx-z text{animation:pzz 3s ease-in-out infinite;opacity:0}
+.pet.a-sleep .fx-z text:nth-child(2){animation-delay:.5s}.pet.a-sleep .fx-z text:nth-child(3){animation-delay:1s}
+@keyframes pzz{0%{opacity:0;transform:translateY(4px)}25%,70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.pet.a-sleep .p-ears,.pet.a-sleep .p-tail{animation:none}
+/* Gähnen */
+.pet.a-yawn .p-all{animation:pyawn 3s ease-in-out infinite}
+@keyframes pyawn{0%,100%{transform:scale(1,1)}30%,60%{transform:translateY(-2px) scale(.97,1.06)}}
+.pet.a-yawn .p-upL,.pet.a-yawn .p-upR{display:inline}.pet.a-yawn .p-armL,.pet.a-yawn .p-armR{visibility:hidden}
+.pet.a-yawn .p-upL{animation:pstretchL 3s ease-in-out infinite}.pet.a-yawn .p-upR{animation:pstretchR 3s ease-in-out infinite}
+@keyframes pstretchL{0%,100%{transform:rotate(-30deg)}30%,60%{transform:rotate(14deg)}}
+@keyframes pstretchR{0%,100%{transform:rotate(30deg)}30%,60%{transform:rotate(-14deg)}}
+.pet.a-yawn .eyes,.pet.a-yawn .m-neutral{display:none}.pet.a-yawn .sleep-eyes,.pet.a-yawn .m-o{display:inline}
+.pet.a-yawn .m-o{transform-box:fill-box;transform-origin:center;animation:pyawnm 3s ease-in-out infinite}
+@keyframes pyawnm{0%,100%{transform:scale(.4,.3)}30%,60%{transform:scale(1,1.1)}}
+/* Nachdenken */
+.pet.a-think .p-head{animation:pthink 3.5s ease-in-out infinite}
+@keyframes pthink{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(-4deg)}}
+.pet.a-think .look{animation:plookup 3.5s ease-in-out infinite}
+@keyframes plookup{0%,100%{transform:translate(2px,-2px)}50%{transform:translate(3px,-3px)}}
+.pet.a-think .p-legR{animation:ptap .5s ease-in-out infinite}
+@keyframes ptap{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+.pet.a-think .fx-q{display:inline;transform-box:fill-box;transform-origin:center;animation:pq 1.4s ease-in-out infinite}
+@keyframes pq{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.06)}}
+.pet.a-think .p-all{animation:pbreathe 2.8s ease-in-out infinite}
+/* Umschauen */
+.pet.a-look .look{animation:plook 3.2s ease-in-out infinite}
+@keyframes plook{0%,10%,90%,100%{transform:translateX(0)}22%,42%{transform:translateX(-4px)}58%,78%{transform:translateX(4px)}}
+.pet.a-look .p-head{animation:plookhead 3.2s ease-in-out infinite}
+@keyframes plookhead{0%,10%,90%,100%{transform:rotate(0)}22%,42%{transform:rotate(-5deg)}58%,78%{transform:rotate(5deg)}}
+.pet.a-look .p-all{animation:pbreathe 2.8s ease-in-out infinite}
+/* Verliebt */
+.pet.a-love .p-all{animation:plove 1.2s ease-in-out infinite}
+@keyframes plove{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-2px)}}
+.pet.a-love .eyes,.pet.a-love .m-neutral{display:none}.pet.a-love .joy-eyes,.pet.a-love .m-happy{display:inline}
+.pet.a-love .fx-h{display:inline;animation:pfx 1.8s ease-out infinite}.pet.a-love .fx-h.h2{animation-delay:-.9s}
+.pet.a-love .p-armL{animation:pcheerR .6s ease-in-out infinite alternate}.pet.a-love .p-armR{animation:pcheerL .6s ease-in-out infinite alternate}
+@keyframes pfx{0%{opacity:0;transform:translateY(8px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(1)}}
+/* frei herumlaufende Begleiter */
+.roamlayer{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.roam{position:absolute;left:0;top:0;transform:translate(-50%,-100%)}
+.roam .pet{width:4.2rem;height:4.6rem;pointer-events:auto;cursor:pointer}
+.roam .me-tag{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:var(--ink);color:var(--c2);font:700 .7rem/1 var(--mono);padding:.25rem .45rem;border-radius:.45rem;white-space:nowrap}
+/* ---------- Geschenk auspacken (6 s): hinsetzen → Geschenk → schütteln → Deckel fliegt → Stern → jubeln → aufstehen ---------- */
+.pet .p-sit,.pet .p-gift,.pet .p-pond,.pet .p-fishing{display:none}
+.pet.a-gift .p-sit,.pet.a-gift .p-gift,.pet.a-gift .p-upL,.pet.a-gift .p-upR,.pet.a-gift .joy-eyes,.pet.a-gift .m-happy{display:inline}
+.pet.a-gift .p-all{animation:gall 6s ease-in-out infinite}
+@keyframes gall{0%,12%,86%,100%{transform:scale(1,1)}7%,92%{transform:scale(1.05,.92)}}
+.pet.a-gift .p-sit{animation:gsit 6s step-end infinite}
+@keyframes gsit{0%{opacity:0}7%{opacity:1}92%{opacity:0}}
+.pet.a-gift .p-legL,.pet.a-gift .p-legR{animation:gstand 6s step-end infinite}
+@keyframes gstand{0%{opacity:1}7%{opacity:0}92%{opacity:1}}
+.pet.a-gift .p-torso{animation:gdown 6s ease-in-out infinite}
+@keyframes gdown{0%,100%{transform:translateY(0)}8%,90%{transform:translateY(7px)}}
+.pet.a-gift .p-head{animation:ghead 6s ease-in-out infinite}
+@keyframes ghead{0%,100%{transform:translateY(0)}8%,18%{transform:translateY(7px) rotate(0)}24%{transform:translateY(7px) rotate(-6deg)}32%{transform:translateY(7px) rotate(5deg)}40%,46%{transform:translateY(8px) rotate(0)}56%,84%{transform:translateY(5px) rotate(0)}90%{transform:translateY(7px)}}
+.pet.a-gift .p-armL{animation:garmL 6s ease-in-out infinite}
+.pet.a-gift .p-armR{animation:garmR 6s ease-in-out infinite}
+@keyframes garmL{0%,100%{transform:translateY(0);opacity:1}8%{transform:translateY(7px) rotate(0)}14%,46%{transform:translateY(7px) rotate(-14deg)}52%,55%{transform:translateY(7px) rotate(0);opacity:1}55.5%,82%{opacity:0}82.5%{opacity:1;transform:translateY(7px)}}
+@keyframes garmR{0%,100%{transform:translateY(0);opacity:1}8%{transform:translateY(7px) rotate(0)}14%,46%{transform:translateY(7px) rotate(14deg)}52%,55%{transform:translateY(7px) rotate(0);opacity:1}55.5%,82%{opacity:0}82.5%{opacity:1;transform:translateY(7px)}}
+.pet.a-gift .p-upL{animation:gupL 6s linear infinite}
+.pet.a-gift .p-upR{animation:gupR 6s linear infinite}
+@keyframes gupL{0%,55%,82.5%,100%{opacity:0;transform:translateY(7px)}55.5%{opacity:1;transform:translateY(5px) rotate(-6deg)}62%,74%{opacity:1;transform:translateY(5px) rotate(14deg)}68%,80%{opacity:1;transform:translateY(5px) rotate(-6deg)}82%{opacity:1;transform:translateY(5px) rotate(0)}}
+@keyframes gupR{0%,55%,82.5%,100%{opacity:0;transform:translateY(7px)}55.5%{opacity:1;transform:translateY(5px) rotate(6deg)}62%,74%{opacity:1;transform:translateY(5px) rotate(-14deg)}68%,80%{opacity:1;transform:translateY(5px) rotate(6deg)}82%{opacity:1;transform:translateY(5px) rotate(0)}}
+.pet.a-gift .look,.pet.a-gift .m-neutral{animation:gface 6s step-end infinite}
+.pet.a-gift .joy-eyes,.pet.a-gift .m-happy{animation:gjoy 6s step-end infinite}
+@keyframes gface{0%{opacity:1}52%{opacity:0}86%{opacity:1}}
+@keyframes gjoy{0%{opacity:0}52%{opacity:1}86%{opacity:0}}
+.pet.a-gift .p-gift{transform-origin:50px 100px;animation:ggift 6s ease-in-out infinite}
+@keyframes ggift{0%,9%{opacity:0;transform:scale(.2)}13%{opacity:1;transform:scale(1.12)}16%,20%{opacity:1;transform:scale(1) rotate(0)}24%,32%{transform:rotate(-5deg)}28%,36%{transform:rotate(5deg)}40%{transform:rotate(0)}43%{transform:scale(1.06,.9)}47%{transform:scale(1)}84%{opacity:1;transform:translateY(0)}90%,100%{opacity:0;transform:translateY(3px) scale(.9)}}
+.pet.a-gift .p-lid{animation:glid 6s ease-out infinite}
+@keyframes glid{0%,43%{opacity:1;transform:translate(0,0)}47%{opacity:1;transform:translate(0,-5px)}53%{opacity:1;transform:translate(27px,-7px) rotate(28deg)}60%,100%{opacity:0;transform:translate(36px,0) rotate(48deg)}}
+.pet.a-gift .p-prize{animation:gprize 6s ease-in-out infinite}
+@keyframes gprize{0%,45%{opacity:0;transform:translateY(0) scale(.7)}47%{opacity:1;transform:translateY(-2px) scale(.8)}55%{opacity:1;transform:translateY(-15px) scale(1.25)}62%,76%{opacity:1;transform:translateY(-12px) scale(1.15)}69%{transform:translateY(-14px) scale(1.2)}84%{opacity:1;transform:translateY(-12px) scale(1.15)}89%,100%{opacity:0;transform:translateY(-10px) scale(1)}}
+.pet.a-gift .p-spark{transform-origin:50px 72px;animation:gspark 6s ease-out infinite}
+@keyframes gspark{0%,47%{opacity:0;transform:scale(.3)}54%{opacity:1;transform:scale(1.1)}63%,100%{opacity:0;transform:scale(1.3)}}
+
+/* ---------- Angeln (8 s): Teich entsteht → Angel raus → auswerfen → Biss → Fisch → Teich verschwindet ---------- */
+.pet.a-fish .p-pond,.pet.a-fish .p-fishing,.pet.a-fish .joy-eyes,.pet.a-fish .m-happy{display:inline}
+.pet.a-fish .p-pond{animation:fpond 8s ease-in-out infinite}
+@keyframes fpond{0%{transform:scale(0)}8%{transform:scale(1.06,1.1)}11%,88%{transform:scale(1)}96%,100%{transform:scale(0)}}
+.pet .p-ring{transform-origin:126px 97px;opacity:0}
+.pet.a-fish .p-ring.r1{animation:fring1 8s ease-out infinite}
+.pet.a-fish .p-ring.r2{animation:fring2 8s ease-out infinite}
+@keyframes fring1{0%,19.9%{opacity:0;transform:scale(.3)}20%{opacity:1;transform:scale(.5)}30%,57.9%{opacity:0;transform:scale(1.9)}58%{opacity:1;transform:scale(.4)}66%,100%{opacity:0;transform:scale(1.9)}}
+@keyframes fring2{0%,61.9%{opacity:0;transform:scale(.3)}62%{opacity:1;transform:scale(.4)}66%{opacity:1;transform:scale(1)}74%,100%{opacity:0;transform:scale(2.2)}}
+.pet.a-fish .p-armF{animation:farm 8s ease-in-out infinite}
+@keyframes farm{0%,6%{transform:rotate(0)}13%,62%{transform:rotate(-70deg)}64%{transform:rotate(-64deg)}67%,86%{transform:rotate(-90deg)}92%,100%{transform:rotate(0)}}
+.pet.a-fish .p-rod{animation:frod 8s ease-in-out infinite}
+@keyframes frod{0%,7%{opacity:0;transform:scale(0)}10%{opacity:1;transform:scale(.6) rotate(-10deg)}14%{opacity:1;transform:scale(1) rotate(0)}62%{transform:rotate(0)}64%{transform:rotate(4deg)}67%,86%{opacity:1;transform:translate(1px,-5px) rotate(-18deg)}90%,100%{opacity:0;transform:translate(1px,-5px) rotate(-18deg) scale(.6)}}
+.pet.a-fish .p-line1{animation:fline1 8s linear infinite}
+@keyframes fline1{0%,14%{stroke-dashoffset:1;opacity:1}20%{stroke-dashoffset:0}65.9%{stroke-dashoffset:0;opacity:1}66%,100%{opacity:0}}
+.pet.a-fish .p-bob{animation:fbob 8s ease-in-out infinite}
+@keyframes fbob{0%,19.9%{opacity:0;transform:translateY(-4px)}20%{opacity:1;transform:translateY(-2px)}24%{transform:translateY(.4px)}36%{transform:translateY(-.6px)}46%{transform:translateY(.6px)}56%{transform:translateY(-.4px)}58%{transform:translateY(2.6px)}60%{transform:translateY(0)}62%{transform:translateY(3.4px)}65.9%{opacity:1;transform:translateY(1px)}66%,100%{opacity:0}}
+.pet.a-fish .p-line2{animation:fline2 8s step-end infinite}
+@keyframes fline2{0%{opacity:0}66%{opacity:1}88%{opacity:0}}
+.pet.a-fish .p-fish{animation:ffish 8s ease-out infinite}
+@keyframes ffish{0%,65.9%{opacity:0;transform:translate(14.4px,42px)}66%{opacity:1;transform:translate(14.4px,42px) rotate(-30deg)}68.5%{transform:translate(1px,-5px) rotate(8deg)}70%{transform:translate(0,0) rotate(0)}72.5%,77.5%{transform:rotate(12deg)}75%,80%{transform:rotate(-12deg)}83%{transform:rotate(0)}86%{opacity:1}89%,100%{opacity:0;transform:scale(.7)}}
+.pet.a-fish .p-fspark{animation:fspark .6s ease-in-out infinite alternate}
+@keyframes fspark{from{opacity:.2}to{opacity:1}}
+.pet.a-fish .p-alert{transform-origin:72px -6px;animation:falert 8s ease-out infinite}
+@keyframes falert{0%,57%{opacity:0;transform:scale(.4)}58.5%{opacity:1;transform:scale(1.2)}60%,64%{opacity:1;transform:scale(1)}66%,100%{opacity:0;transform:scale(.8)}}
+.pet.a-fish .eyes,.pet.a-fish .m-neutral{animation:gface8 8s step-end infinite}
+.pet.a-fish .joy-eyes,.pet.a-fish .m-happy{animation:gjoy8 8s step-end infinite}
+@keyframes gface8{0%{opacity:1}68%{opacity:0}88%{opacity:1}}
+@keyframes gjoy8{0%{opacity:0}68%{opacity:1}88%{opacity:0}}
+.pet.a-fish .p-head{animation:fhead 8s ease-in-out infinite}
+@keyframes fhead{0%,12%{transform:rotate(0)}20%,56%{transform:rotate(5deg)}60%,64%{transform:rotate(7deg)}68%,86%{transform:rotate(-5deg)}92%,100%{transform:rotate(0)}}
+.pet.a-fish .p-all{animation:fall 8s ease-in-out infinite}
+@keyframes fall{0%,62%,88%,100%{transform:rotate(0)}66%,70%{transform:rotate(-4deg) translateX(-1px)}}
+
+/* ---------- Chemie- und Lagerfeuer-Animationen ---------- */
+.pet .p-lab,.pet .p-flask,.pet .p-boom,.pet .p-soot,.pet .p-mol,.pet .p-sitS,.pet .p-camp,.pet .p-stick,.pet .p-mm2,.pet .p-yum{display:none}
+
+/* Lagerfeuer & Marshmallow (10 s, Seitenansicht) */
+.pet.a-camp .p-sitS,.pet.a-camp .p-camp,.pet.a-camp .p-stick,.pet.a-camp .p-mm2,.pet.a-camp .p-yum,.pet.a-camp .joy-eyes,.pet.a-camp .m-happy{display:inline}
+.pet.a-camp .p-sitS{animation:csit 10s step-end infinite}
+@keyframes csit{0%{opacity:0}6%{opacity:1}93%{opacity:0}}
+.pet.a-camp .p-legF,.pet.a-camp .p-legB{animation:cstand 10s step-end infinite}
+@keyframes cstand{0%{opacity:1}6%{opacity:0}93%{opacity:1}}
+.pet.a-camp .p-torso,.pet.a-camp .p-armB,.pet.a-camp .p-tail{animation:cdown 10s ease-in-out infinite}
+@keyframes cdown{0%,100%{transform:translateY(0)}6%,92%{transform:translateY(8px)}}
+.pet.a-camp .p-head{animation:chead 10s ease-in-out infinite}
+@keyframes chead{0%,100%{transform:translateY(0)}6%,16%{transform:translateY(8px) rotate(0)}22%,52%{transform:translateY(8px) rotate(4deg)}58%{transform:translateY(8px) rotate(-2deg)}62%,66%,70%{transform:translateY(8px) rotate(-1deg)}64%,68%,72%{transform:translateY(9px) rotate(1deg)}78%{transform:translateY(7px) rotate(-3deg)}84%{transform:translateY(7px) rotate(3deg)}92%{transform:translateY(8px) rotate(0)}}
+.pet.a-camp .p-armF{animation:carm 10s ease-in-out infinite}
+@keyframes carm{0%,6%{transform:translateY(0) rotate(0)}8%,13%{transform:translateY(8px) rotate(0)}19%,54%{transform:translateY(8px) rotate(-60deg)}30%{transform:translateY(8px) rotate(-58deg)}42%{transform:translateY(8px) rotate(-62deg)}60%,74%{transform:translateY(8px) rotate(-115deg)}80%,90%{transform:translateY(8px) rotate(-10deg)}96%,100%{transform:translateY(0) rotate(0)}}
+.pet.a-camp .p-logs{animation:clogs 10s ease-out infinite}
+@keyframes clogs{0%,4%{opacity:0;transform:scale(.2)}9%{opacity:1;transform:scale(1.08)}11%,93%{opacity:1;transform:scale(1)}98%,100%{opacity:0;transform:scale(.6)}}
+.pet.a-camp .p-flames{animation:cflames 10s ease-in-out infinite}
+@keyframes cflames{0%,8%{transform:scale(0,0)}14%{transform:scale(1.1,1.15)}17%,84%{transform:scale(1,1)}91%,100%{transform:scale(.2,0)}}
+.pet.a-camp .p-flames .fl1{transform-box:fill-box;transform-origin:50% 100%;animation:flick .45s ease-in-out infinite alternate}
+.pet.a-camp .p-flames .fl2{transform-box:fill-box;transform-origin:50% 100%;animation:flick .33s ease-in-out infinite alternate-reverse}
+.pet.a-camp .p-flames .fl3{transform-box:fill-box;transform-origin:50% 100%;animation:flick .27s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(1,1) skewX(-4deg)}to{transform:scale(.94,1.08) skewX(4deg)}}
+.pet.a-camp .p-glow{transform-box:fill-box;transform-origin:center;animation:cglow 10s ease-in-out infinite}
+@keyframes cglow{0%,10%{opacity:0}16%,84%{opacity:1}30%,50%,70%{opacity:.75}90%,100%{opacity:0}}
+.pet.a-camp .p-sparks circle{animation:cspark 1.4s ease-out infinite;opacity:0}
+.pet.a-camp .p-sparks circle:nth-child(2){animation-delay:.5s}.pet.a-camp .p-sparks circle:nth-child(3){animation-delay:.9s}
+@keyframes cspark{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translate(2px,-14px)}}
+.pet.a-camp .p-sparks{animation:conly 10s step-end infinite}
+@keyframes conly{0%{opacity:0}15%{opacity:1}86%{opacity:0}}
+.pet.a-camp .p-smoke circle{opacity:0}
+.pet.a-camp .p-smoke{animation:csmoke 10s ease-out infinite}
+@keyframes csmoke{0%,86%{opacity:0;transform:translateY(6px)}90%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.pet.a-camp .p-smoke circle{opacity:1}
+.pet.a-camp .p-stick{animation:cstick 10s ease-in-out infinite}
+@keyframes cstick{0%,13%{opacity:0;transform:scale(0)}17%{opacity:1;transform:scale(1.05)}19%{transform:scale(1)}30%{transform:rotate(-2deg)}42%{transform:rotate(2deg)}54%{opacity:1;transform:rotate(0)}56.9%{opacity:1}57%,100%{opacity:0;transform:scale(1)}}
+.pet.a-camp .p-mm1{animation:cmm 10s linear infinite}
+@keyframes cmm{0%,20%{fill:#fffaf0}34%{fill:#f8e7c2}46%{fill:#eec894}55%,100%{fill:#e3b27a}}
+.pet.a-camp .p-mmtop{animation:cmmtop 10s linear infinite}
+@keyframes cmmtop{0%,30%{opacity:0}50%,100%{opacity:1}}
+.pet.a-camp .p-mmsteam{animation:csteam 10s linear infinite}
+@keyframes csteam{0%,30%{opacity:0}36%,54%{opacity:.85}57%,100%{opacity:0}}
+.pet.a-camp .p-mm2{animation:cmm2 10s step-end infinite}
+@keyframes cmm2{0%{opacity:0;transform:scale(1)}57%{opacity:1;transform:scale(1)}64%{opacity:1;transform:scale(.72,.8)}68%{opacity:1;transform:scale(.45,.6)}72%{opacity:0}}
+.pet.a-camp .m-neutral{animation:cmn 10s step-end infinite}
+.pet.a-camp .m-happy{animation:cmh 10s step-end infinite}
+@keyframes cmn{0%{opacity:1}60%{opacity:0}61.5%{opacity:1}63%{opacity:0}65.5%{opacity:1}67%{opacity:0}69.5%{opacity:1}71%{opacity:0}92%{opacity:1}}
+@keyframes cmh{0%{opacity:0}60%{opacity:1}61.5%{opacity:0}63%{opacity:1}65.5%{opacity:0}67%{opacity:1}69.5%{opacity:0}71%{opacity:1}92%{opacity:0}}
+.pet.a-camp .eyes{animation:cey 10s step-end infinite}
+.pet.a-camp .joy-eyes{animation:cjy 10s step-end infinite}
+@keyframes cey{0%{opacity:1}60%{opacity:0}92%{opacity:1}}
+@keyframes cjy{0%{opacity:0}60%{opacity:1}92%{opacity:0}}
+.pet.a-camp .p-yum{transform-box:fill-box;transform-origin:center;animation:cyum 10s ease-out infinite}
+@keyframes cyum{0%,73%{opacity:0;transform:translateY(8px) scale(.4)}76%{opacity:1;transform:translateY(0) scale(1.1)}86%{opacity:1;transform:translateY(-4px) scale(1)}90%,100%{opacity:0;transform:translateY(-8px) scale(.9)}}
+
+/* Fehling-Probe (7 s): Aufbau → Brenner an → blau → grün → orange → ziegelrot → „Aldehyd!“ */
+.pet.a-fehling .p-lab,.pet.a-fehling .joy-eyes,.pet.a-fehling .m-happy,.pet.a-fehling .p-upL,.pet.a-fehling .p-upR{display:inline}
+.pet.a-fehling .p-lab{transform-origin:115px 100px;animation:flab 7s ease-out infinite}
+@keyframes flab{0%{opacity:0;transform:scale(.3)}7%{opacity:1;transform:scale(1.05)}10%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6)}}
+.pet.a-fehling .p-bflame{transform-box:fill-box;transform-origin:50% 100%;animation:fbfl 7s ease-out infinite}
+@keyframes fbfl{0%,10%{transform:scale(0)}15%{transform:scale(1.2)}17%,86%{transform:scale(1)}20%,30%,40%,50%,60%,70%,80%{transform:scale(.92,1.06)}25%,35%,45%,55%,65%,75%{transform:scale(1.04,.95)}90%,100%{transform:scale(0)}}
+.pet.a-fehling .p-liq{animation:fliqc 7s linear infinite}
+@keyframes fliqc{0%,22%{fill:#5b8fe0}40%{fill:#6fae9a}52%{fill:#9cb85a}60%{fill:#e8973f}68%,100%{fill:#b8442e}}
+.pet.a-fehling .p-lbub circle{animation:flb 1s ease-in infinite;opacity:0}
+.pet.a-fehling .p-lbub circle:nth-child(2){animation-delay:.35s}.pet.a-fehling .p-lbub circle:nth-child(3){animation-delay:.7s}
+@keyframes flb{0%{opacity:0;transform:translateY(2px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-9px)}}
+.pet.a-fehling .p-lbub{animation:fonly 7s step-end infinite}
+@keyframes fonly{0%{opacity:0}24%{opacity:1}86%{opacity:0}}
+.pet.a-fehling .p-steam{animation:fsteam 7s ease-in-out infinite}
+@keyframes fsteam{0%,40%{opacity:0;transform:translateY(4px)}55%,86%{opacity:1;transform:translateY(0)}92%,100%{opacity:0;transform:translateY(-4px)}}
+.pet.a-fehling .look{animation:flook 7s ease-in-out infinite}
+@keyframes flook{0%,8%{transform:translateX(0)}14%,68%{transform:translateX(4px)}}
+.pet.a-fehling .p-head{animation:fhd 7s ease-in-out infinite}
+@keyframes fhd{0%,8%,92%,100%{transform:rotate(0)}14%,66%{transform:rotate(5deg)}70%{transform:rotate(0) translateY(-2px)}}
+.pet.a-fehling .eyes,.pet.a-fehling .m-neutral{animation:feye 7s step-end infinite}
+.pet.a-fehling .joy-eyes,.pet.a-fehling .m-happy{animation:fjoy 7s step-end infinite}
+@keyframes feye{0%{opacity:1}70%{opacity:0}92%{opacity:1}}
+@keyframes fjoy{0%{opacity:0}70%{opacity:1}92%{opacity:0}}
+.pet.a-fehling .p-upL{animation:fupL 7s ease-in-out infinite}.pet.a-fehling .p-upR{animation:fupR 7s ease-in-out infinite}
+@keyframes fupL{0%,69.9%{opacity:0}70%{opacity:1;transform:rotate(-4deg)}75%,83%{opacity:1;transform:rotate(14deg)}79%,87%{opacity:1;transform:rotate(-4deg)}90%{opacity:1}90.1%,100%{opacity:0}}
+@keyframes fupR{0%,69.9%{opacity:0}70%{opacity:1;transform:rotate(4deg)}75%,83%{opacity:1;transform:rotate(-14deg)}79%,87%{opacity:1;transform:rotate(4deg)}90%{opacity:1}90.1%,100%{opacity:0}}
+.pet.a-fehling .p-armL,.pet.a-fehling .p-armR{animation:farms 7s step-end infinite}
+@keyframes farms{0%{opacity:1}70%{opacity:0}90%{opacity:1}}
+
+/* Experiment geht schief (5 s): Kolben blubbert immer stärker → PUFF → rußiges Gesicht, Husten */
+.pet.a-boom .p-flask,.pet.a-boom .p-boom,.pet.a-boom .p-soot,.pet.a-boom .cry-eyes{display:inline}
+.pet.a-boom .p-flask{transform-origin:50px 92px;animation:bflask 5s ease-in-out infinite}
+@keyframes bflask{0%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1)}20%{transform:rotate(0)}30%,38%{transform:rotate(-3deg)}34%,42%{transform:rotate(3deg)}44%,48%{transform:translateX(-1px) rotate(-5deg)}46%,50%{transform:translateX(1px) rotate(5deg)}52%{transform:scale(1.06)}53.9%{opacity:1}54%,100%{opacity:0}}
+.pet.a-boom .p-fliq{transform-box:fill-box;transform-origin:50% 100%;animation:bliq 5s ease-in infinite}
+@keyframes bliq{0%,16%{transform:scaleY(1);fill:#8bd17c}50%{transform:scaleY(1.6);fill:#b6e38c}}
+.pet.a-boom .p-fbub circle{animation:bbub .5s ease-out infinite;opacity:0}
+.pet.a-boom .p-fbub circle:nth-child(2n){animation-delay:.25s}
+@keyframes bbub{0%{opacity:0;transform:translateY(3px)}30%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.pet.a-boom .p-armL{animation:barmL 5s ease-in-out infinite}.pet.a-boom .p-armR{animation:barmR 5s ease-in-out infinite}
+@keyframes barmL{0%,4%,56%,100%{transform:rotate(0)}10%,53%{transform:rotate(-34deg)}}
+@keyframes barmR{0%,4%,56%,100%{transform:rotate(0)}10%,53%{transform:rotate(34deg)}}
+.pet.a-boom .p-boom{transform-origin:50px 50px;animation:bboom 5s ease-out infinite}
+@keyframes bboom{0%,53.9%{opacity:0;transform:scale(.2)}54%{opacity:1;transform:scale(.5)}60%{opacity:1;transform:scale(1.15)}66%{opacity:1;transform:scale(1.05)}76%,100%{opacity:0;transform:scale(1.4)}}
+.pet.a-boom .p-soot{animation:bsoot 5s step-end infinite}
+@keyframes bsoot{0%{opacity:0}58%{opacity:1}95%{opacity:0}}
+.pet.a-boom .p-cough{animation:bcough 5s ease-out infinite}
+@keyframes bcough{0%,74%{opacity:0;transform:translate(0,0)}77%{opacity:1}84%{opacity:0;transform:translate(6px,-6px)}86%{opacity:0;transform:translate(0,0)}88%{opacity:1}95%,100%{opacity:0;transform:translate(6px,-6px)}}
+.pet.a-boom .eyes,.pet.a-boom .m-neutral{animation:beye 5s step-end infinite}
+.pet.a-boom .cry-eyes,.pet.a-boom .m-o{animation:bdaze 5s step-end infinite}
+.pet.a-boom .m-o{display:inline}
+@keyframes beye{0%{opacity:1}56%{opacity:0}86%{opacity:1}}
+@keyframes bdaze{0%{opacity:0}56%{opacity:1}86%{opacity:0}}
+.pet.a-boom .p-all{animation:ball 5s ease-in-out infinite}
+@keyframes ball{0%,52%,100%{transform:translate(0,0)}56%{transform:translate(0,2px) scale(1.06,.92)}60%{transform:translate(-1px,0) scale(.98,1.02)}64%{transform:translate(1px,0)}68%{transform:translate(0,0)}86%{transform:rotate(0)}89%{transform:rotate(-3deg)}92%{transform:rotate(3deg)}95%{transform:rotate(0)}}
+.pet.a-boom .p-ears{animation:bears 5s ease-out infinite}
+@keyframes bears{0%,55%,100%{transform:rotate(0)}58%{transform:rotate(-8deg) scale(1.06)}62%{transform:rotate(6deg)}66%{transform:rotate(-3deg)}70%{transform:rotate(0)}}
+
+/* Molekül bauen (6 s): Atome jonglieren → rasten als Methanal (H₂C=O) ein */
+.pet.a-molekuel .p-mol,.pet.a-molekuel .p-upL,.pet.a-molekuel .p-upR,.pet.a-molekuel .joy-eyes,.pet.a-molekuel .m-happy{display:inline}
+.pet.a-molekuel .p-armL,.pet.a-molekuel .p-armR{opacity:0}
+.pet.a-molekuel .p-mol{animation:mmol 6s ease-in-out infinite}
+@keyframes mmol{0%{opacity:0}5%,92%{opacity:1}100%{opacity:0}}
+.pet.a-molekuel .at{animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.pet.a-molekuel .at-c{animation-name:mc}.pet.a-molekuel .at-o{animation-name:mo}.pet.a-molekuel .at-h1{animation-name:mh1}.pet.a-molekuel .at-h2{animation-name:mh2}
+@keyframes mc{0%,4%{transform:translate(25px,46px) scale(.6)}14%{transform:translate(10px,-24px) scale(1)}24%{transform:translate(-25px,-8px) scale(1)}34%{transform:translate(-5px,-28px) scale(1)}44%{transform:translate(20px,-10px) scale(1)}54%{transform:translate(0,-3px) scale(1.06)}58%,100%{transform:translate(0,0) scale(1)}}
+@keyframes mo{0%,4%{transform:translate(-49px,46px) scale(.6)}14%{transform:translate(-44px,-20px) scale(1)}24%{transform:translate(-4px,-26px) scale(1)}34%{transform:translate(8px,-4px) scale(1)}44%{transform:translate(-34px,-24px) scale(1)}54%{transform:translate(0,-3px) scale(1.06)}58%,100%{transform:translate(0,0) scale(1)}}
+@keyframes mh1{0%,4%{transform:translate(50px,64px) scale(.6)}14%{transform:translate(57px,10px) scale(1)}24%{transform:translate(27px,-18px) scale(1)}34%{transform:translate(-8px,0px) scale(1)}44%{transform:translate(32px,-16px) scale(1)}54%{transform:translate(0,-3px) scale(1.06)}58%,100%{transform:translate(0,0) scale(1)}}
+@keyframes mh2{0%,4%{transform:translate(-6px,36px) scale(.6)}14%{transform:translate(-10px,-14px) scale(1)}24%{transform:translate(12px,-44px) scale(1)}34%{transform:translate(47px,-36px) scale(1)}44%{transform:translate(-12px,-18px) scale(1)}54%{transform:translate(0,-3px) scale(1.06)}58%,100%{transform:translate(0,0) scale(1)}}
+.pet.a-molekuel .p-bonds{animation:mbond 6s ease-out infinite}
+@keyframes mbond{0%,55%{opacity:0}60%,100%{opacity:1}}
+.pet.a-molekuel .p-mspark{animation:mspark 6s ease-out infinite}
+@keyframes mspark{0%,56%{opacity:0}60%{opacity:1}64%{opacity:.3}68%{opacity:1}72%{opacity:.3}76%{opacity:1}88%,100%{opacity:0}}
+.pet.a-molekuel .p-upL{animation:mupL 6s ease-in-out infinite}.pet.a-molekuel .p-upR{animation:mupR 6s ease-in-out infinite}
+@keyframes mupL{0%,4%,58%,100%{transform:rotate(0)}14%,34%{transform:rotate(22deg)}24%,44%{transform:rotate(-8deg)}}
+@keyframes mupR{0%,4%,58%,100%{transform:rotate(0)}14%,34%{transform:rotate(8deg)}24%,44%{transform:rotate(-22deg)}}
+.pet.a-molekuel .look{animation:mlook 6s ease-in-out infinite}
+@keyframes mlook{0%,100%{transform:translateY(0)}10%,90%{transform:translateY(-2px)}}
+.pet.a-molekuel .eyes,.pet.a-molekuel .m-neutral{animation:meye 6s step-end infinite}
+.pet.a-molekuel .joy-eyes,.pet.a-molekuel .m-happy{animation:mjoy 6s step-end infinite}
+@keyframes meye{0%{opacity:1}58%{opacity:0}94%{opacity:1}}
+@keyframes mjoy{0%{opacity:0}58%{opacity:1}94%{opacity:0}}
+.pet.a-molekuel .p-all{animation:mall 6s ease-in-out infinite}
+@keyframes mall{0%,56%,100%{transform:translateY(0)}60%{transform:translateY(-4px)}64%{transform:translateY(0)}68%{transform:translateY(-3px)}72%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.pet,.pet *{animation:none !important}}
+
+/* Schneekugel-Sockel ragt unter das Bild: Platz lassen */
+.av.f-kugel{margin-bottom:calc(var(--avs) * .3)}
+
+/* ---------- Mini-Spiele (games.js) ---------- */
+.g-wrap{display:flex;flex-direction:column;gap:1rem;margin-top:.4rem;user-select:none;-webkit-user-select:none;touch-action:none}
+.g-hint{font:500 .8rem/1.4 var(--mono);color:var(--muted);margin:0}
+.g-ghost{position:fixed;left:0;top:0;z-index:999;pointer-events:none;box-shadow:0 12px 24px rgba(0,0,0,.25),inset 0 0 0 2px var(--ink) !important;transition:none}
+.g-lift{opacity:.35}
+.g-sel{outline:3px solid var(--c7);outline-offset:3px}
+.g-picking [data-drop]:not(.g-done){animation:gpulse 1s ease-in-out infinite}
+@keyframes gpulse{50%{box-shadow:0 0 0 4px rgba(85,100,124,.25)}}
+.g-over{background:var(--c1) !important;transform:scale(1.06)}
+.g-shake{animation:gshake .45s}
+@keyframes gshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.g-pop{animation:gpop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes gpop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+/* Lücken + Periodensystem */
+.g-formel{display:grid;justify-content:center;align-items:center;gap:.2rem .3rem;background:var(--card);border-radius:1.4rem;padding:1.2rem;box-shadow:inset 0 0 0 2px var(--ink),0 5px 0 var(--ink);margin-bottom:5px}
+.g-cell{font:700 clamp(1.4rem,3.4vw,2.2rem)/1 var(--mono);text-align:center;min-width:1ch}
+.g-slot{display:grid;place-items:center;min-width:3.2rem;height:3.2rem;border-radius:.9rem;border:3px dashed var(--c5);font:400 1.6rem/1 var(--display);color:var(--ink);background:#fff;transition:transform .15s,background .15s}
+.g-slot.g-done{border-style:solid;border-color:var(--c7);background:#e2ecdf}
+.g-slot.g-bad{border-style:solid;border-color:var(--bad);background:#f7dede}
+.g-pse{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,auto);gap:.35rem;max-width:34rem;width:100%;margin:0 auto}
+.g-el{position:relative;aspect-ratio:1;display:grid;place-items:center;border-radius:.7rem;font:400 clamp(1rem,2.4vw,1.4rem)/1 var(--display);cursor:grab;touch-action:none;
+  box-shadow:inset 0 0 0 2px var(--ink),0 3px 0 var(--ink);margin-bottom:3px;transition:transform .1s}
+.g-el small{position:absolute;left:.3rem;top:.25rem;font:500 .55rem/1 var(--mono)}
+.g-el:active{transform:translateY(2px)}
+.g-el.k-nm{background:#d6e1f2}.g-el.k-ed{background:#e9dcf5}.g-el.k-am{background:#f6d3d3}.g-el.k-ea{background:#f9e3c4}.g-el.k-hm{background:#dfeccd}.g-el.k-ha{background:#fff2b8}.g-el.k-me{background:#e3e3e3}
+/* Namens-Puzzle */
+.g-struct{font:700 clamp(1.5rem,3.6vw,2.4rem)/1 var(--mono);text-align:center;background:var(--card);border-radius:1.4rem;padding:1.3rem;box-shadow:inset 0 0 0 2px var(--ink),0 5px 0 var(--ink);margin-bottom:5px;transition:background .3s}
+.g-struct.g-win{background:var(--c2)}
+.g-slots{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap}
+.g-slot.wide{min-width:5.4rem;padding:0 .6rem;font:400 1.5rem/1 var(--display);text-transform:none}
+.g-slot.g-filled{border-style:solid;border-color:var(--ink);cursor:pointer}
+.g-name{text-align:center;font:400 clamp(1.6rem,4vw,2.6rem)/1 var(--display);text-transform:uppercase;color:var(--c7);animation:gpop .4s cubic-bezier(.3,1.6,.5,1)}
+.g-tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:.55rem}
+.g-tile{padding:.75rem 1.1rem;border-radius:1rem;background:#fff2b8;font:400 1.4rem/1 var(--display);cursor:grab;touch-action:none;box-shadow:inset 0 0 0 2px var(--ink),0 4px 0 var(--ink);margin-bottom:4px;transition:transform .1s,opacity .2s}
+.g-tile:active{transform:translateY(3px)}
+.g-tile.g-used{opacity:.25;pointer-events:none}
+/* Sortieren */
+.g-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:.55rem;min-height:3.6rem}
+.g-card{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.7rem .9rem;border-radius:1rem;background:#fff;cursor:grab;touch-action:none;box-shadow:inset 0 0 0 2px var(--ink),0 4px 0 var(--ink);margin-bottom:4px}
+.g-card b{font:700 1.05rem/1 var(--mono)}.g-card small{font:500 .7rem/1 var(--mono);color:var(--muted)}
+.g-card.g-sorted{cursor:default;transform:scale(.9);box-shadow:inset 0 0 0 2px var(--ink);margin:0}
+.g-bins{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.g-bin{min-height:9rem;border-radius:1.4rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;transition:transform .15s,background .2s;box-shadow:inset 0 0 0 2px var(--ink),0 6px 0 var(--ink);margin-bottom:6px}
+.g-bin.b-al{background:#f6d3d3}.g-bin.b-ke{background:#d6e1f2}
+.g-binlbl{font:400 1.5rem/1 var(--display);text-transform:uppercase;text-align:center}
+.g-binlbl small{display:block;font:500 .7rem/1.3 var(--mono);text-transform:none;color:var(--muted);margin-top:.25rem}
+.g-in{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem}
+.g-bin.g-yes{background:#e2ecdf}.g-bin.g-no{animation:gshake .45s;background:#f7dede}

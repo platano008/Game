@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemie Q1 · Organische Chemie – Lernseite</title>
+<meta name="description" content="Lernseite Organische Chemie Q1: Alkane, Alkene, Alkine, SR, AE, Alkohole, Carbonsäuren, Oxidationszahlen.">
+<style>
+  :root{
+    --paper:#f7f5ef; --card:#fffdf8; --ink:#1d2330; --muted:#5d6577;
+    --line:#e4dfd2; --grid:rgba(29,35,48,.045);
+    --accent:#0f766e; --accent-soft:#d8efe9;
+    --warn:#b45309; --warn-soft:#fbecd5;
+    --ok:#15803d; --bad:#b91c1c;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --paper:#12161d; --card:#1a1f29; --ink:#e7e9ee; --muted:#9aa3b5;
+      --line:#2a3140; --grid:rgba(255,255,255,.035);
+      --accent:#5eead4; --accent-soft:#163a37;
+      --warn:#fbbf24; --warn-soft:#3a2d12;
+      --ok:#4ade80; --bad:#f87171;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:64px}
+  body{
+    margin:0;color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background-color:var(--paper);
+    background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:24px 24px;
+  }
+  header.hero{max-width:860px;margin:0 auto;padding:48px 20px 20px}
+  .eyebrow{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:10px 0 12px;letter-spacing:-.02em}
+  .lead{color:var(--muted);max-width:620px;margin:0}
+  nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav.toc .inner{max-width:860px;margin:0 auto;padding:10px 20px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  nav.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 12px;border:1px solid var(--line);
+    border-radius:999px;background:var(--card);white-space:nowrap}
+  nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+  main{max-width:860px;margin:0 auto;padding:12px 20px 80px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 22px;margin:22px 0}
+  .num{font:700 13px/1 var(--mono);color:var(--accent);background:var(--accent-soft);padding:5px 9px;border-radius:8px;
+    display:inline-block;margin-bottom:10px}
+  h2{margin:0 0 6px;font-size:26px;letter-spacing:-.01em}
+  h3{margin:24px 0 8px;font-size:18px}
+  p{margin:8px 0}
+  ul,ol{padding-left:22px;margin:8px 0}
+  li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px;display:block;overflow-x:auto}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  pre{font-family:var(--mono);font-size:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;overflow-x:auto;line-height:1.5;margin:10px 0}
+  code{font-family:var(--mono);font-size:.92em}
+  .merke{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+  .achtung{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+  .merke strong:first-child,.achtung strong:first-child{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  details{border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:12px 0}
+  summary{cursor:pointer;font-weight:600;color:var(--accent)}
+  details[open] summary{margin-bottom:6px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--paper)}
+  .tile b{display:block;margin-bottom:2px}
+  /* Quiz */
+  .q{border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;background:var(--paper)}
+  .q p{font-weight:600;margin-top:0}
+  .q button{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer}
+  .q button:hover:not(:disabled){border-color:var(--accent)}
+  .q button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+  .q button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+  .q .why{display:none;font-size:15px;color:var(--muted);margin-top:8px}
+  .q.done .why{display:block}
+  #score{font:600 15px var(--mono);color:var(--accent)}
+  footer{max-width:860px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<a href="index.html" onclick="if(history.length>1){history.back();return false}" style="position:fixed;top:.8rem;left:.8rem;z-index:50;font:700 .8rem/1 'IBM Plex Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:#29201b;background:#f6f1ef;border:1.5px solid #29201b;border-radius:.9rem;padding:.6rem .9rem;text-decoration:none">← Zurück</a>
+
+<header class="hero">
+  <div class="eyebrow">Chemie · Grundkurs Q1</div>
+  <h1>Organische Chemie – alles für die Klausur</h1>
+  <p class="lead">Die Themen Schritt für Schritt, mit Musterantworten im Klausurstil, Übungen zum Aufklappen und einem Quiz am Ende.</p>
+</header>
+
+<nav class="toc"><div class="inner">
+  <a href="#begriffe">Grundbegriffe</a>
+  <a href="#kw">Alkane · Alkene · Alkine</a>
+  <a href="#catome">C-Atome</a>
+  <a href="#sr">SR</a>
+  <a href="#ae">AE</a>
+  <a href="#alkohole">Alkohole</a>
+  <a href="#cs">Carbonsäuren</a>
+  <a href="#ox">Oxidationszahlen</a>
+  <a href="#quiz">Quiz</a>
+</div></nav>
+
+<main>
+
+<!-- ============ GRUNDBEGRIFFE ============ -->
+<section id="begriffe">
+  <span class="num">00</span>
+  <h2>Grundbegriffe</h2>
+  <p>Diese Begriffe brauchst du in fast jedem Thema.</p>
+
+  <h3>Elektronegativität (EN)</h3>
+  <p>Wie stark ein Atom die Bindungselektronen zu sich zieht. Im Periodensystem steigt sie <b>nach rechts und nach oben</b>.</p>
+  <table>
+    <tr><td><b>F</b></td><td><b>O</b></td><td><b>Cl</b></td><td><b>N</b></td><td><b>Br</b></td><td><b>C</b></td><td><b>H</b></td></tr>
+    <tr><td>4,0</td><td>3,5</td><td>3,0</td><td>3,0</td><td>2,8</td><td>2,5</td><td>2,1</td></tr>
+  </table>
+  <ul>
+    <li>EN-Differenz ab ca. 0,5 → <b>polare</b> Bindung (z. B. O–H: 1,4). C–H (0,4) gilt als unpolar.</li>
+    <li>H gegenüber Halogen oder O: <b>H ist δ+</b>. C gegenüber O oder Halogen: <b>C ist δ+</b>.</li>
+  </ul>
+
+  <h3>δ, Ion, Radikal</h3>
+  <table>
+    <tr><th></th><th>Beispiel</th><th>Was ist los?</th></tr>
+    <tr><td><b>Teilladung δ</b></td><td>H<sup>δ+</sup>–Br<sup>δ−</sup></td><td>Elektronen nur verschoben, Bindung besteht noch</td></tr>
+    <tr><td><b>Ion</b></td><td>Br⁻</td><td>volle Ladung, Elektronenpaar ganz übernommen</td></tr>
+    <tr><td><b>Radikal</b></td><td>Br·</td><td>keine Ladung, aber ein <b>ungepaartes Elektron</b> → sehr reaktiv</td></tr>
+  </table>
+  <p><b>Radikal-Test:</b> Valenzelektronen des ganzen Teilchens zählen. Ungerade → Radikal (CH₃· = 7). Gerade → kein Radikal (CH₄ = 8, CH₃⁺ = 6).</p>
+
+  <h3>Homolytische vs. heterolytische Spaltung</h3>
+  <pre>homolytisch:   Br : Br  →  Br·  +  ·Br     (1 : 1 → Radikale, braucht Energie/Licht)
+heterolytisch:  H : Br  →  H⁺   +  :Br⁻    (2 : 0 → Ionen, bei polaren Bindungen)</pre>
+
+  <h3>Elektrophil · Nukleophil</h3>
+  <div class="grid2">
+    <div class="tile"><b>Elektrophil</b> „elektronenliebend“: Elektronenmangel, positiv. z. B. H⁺, Br<sup>δ+</sup></div>
+    <div class="tile"><b>Nukleophil</b> „kernliebend“: freies Elektronenpaar, oft negativ. z. B. OH⁻, Br⁻</div>
+  </div>
+
+  <h3>Alkylgruppe · Halogen</h3>
+  <ul>
+    <li><b>Alkylgruppe</b> = Alkan minus ein H, Endung <b>-yl</b> (Methyl CH₃–, Ethyl C₂H₅–, Propyl C₃H₇–). <b>Angebunden</b> = Gruppe, <b>allein mit freiem Elektron</b> = Radikal.</li>
+    <li><b>Halogene</b> = 7. Hauptgruppe: F, Cl, Br, I. 7 Außenelektronen, sehr elektronegativ, kommen als F₂, Cl₂, Br₂, I₂ vor.</li>
+  </ul>
+
+  <h3>Formalladung</h3>
+  <p>Pro Atom zählen: jeder Bindungsstrich = 1 Elektron, jedes freie Paar = 2. Mit den Valenzelektronen vergleichen: weniger → +, mehr → −.</p>
+  <table>
+    <tr><th>Teilchen</th><th>O bzw. C hat</th><th>Ladung</th></tr>
+    <tr><td>H₃O⁺</td><td>3 Striche + 1 Paar = 5 (normal 6)</td><td>+1</td></tr>
+    <tr><td>H₂O</td><td>2 Striche + 2 Paare = 6</td><td>0</td></tr>
+    <tr><td>OH⁻</td><td>1 Strich + 3 Paare = 7</td><td>−1</td></tr>
+    <tr><td>Carbokation</td><td>C mit 3 Strichen = 3 (normal 4)</td><td>+1</td></tr>
+  </table>
+</section>
+
+<!-- ============ KOHLENWASSERSTOFFE ============ -->
+<section id="kw">
+  <span class="num">01</span>
+  <h2>Alkane, Alkene, Alkine</h2>
+  <p>Kohlenwasserstoffe bestehen nur aus C und H.</p>
+  <table>
+    <tr><th></th><th>Bindung</th><th>Formel</th><th>Endung</th></tr>
+    <tr><td>Alkan</td><td>nur C–C (gesättigt)</td><td>CₙH₂ₙ₊₂</td><td>-an</td></tr>
+    <tr><td>Alken</td><td>eine C=C</td><td>CₙH₂ₙ</td><td>-en</td></tr>
+    <tr><td>Alkin</td><td>eine C≡C</td><td>CₙH₂ₙ₋₂</td><td>-in</td></tr>
+  </table>
+  <p><b>Stammnamen:</b> Meth · Eth · Prop · But · Pent · Hex · Hept · Oct · Non · Dec</p>
+
+  <h3>Nomenklatur (IUPAC)</h3>
+  <ol>
+    <li>Längste C-Kette = Hauptkette.</li>
+    <li>Seitenketten enden auf <b>-yl</b>.</li>
+    <li>Seitenketten <b>alphabetisch</b>; Di-, Tri-, Tetra- zählen dabei nicht.</li>
+    <li>Nummerierung so, dass die Ziffern <b>möglichst klein</b> sind.</li>
+    <li>Bei Alkenen/Alkinen hat die <b>Mehrfachbindung Vorrang</b>.</li>
+    <li>Ziffern mit Kommas, Ziffer–Text mit Bindestrich: <code>4-Ethyl-2,5-dimethylheptan</code></li>
+  </ol>
+  <pre>CH₃–CH(CH₃)–CH₂–CH₃   →  2-Methylbutan  (Alkan)
+CH₂=CH–CH₂–CH₃        →  But-1-en       (Alken)
+CH₃–C≡C–CH₃           →  But-2-in       (Alkin)</pre>
+  <p><b>Isomere:</b> gleiche Summenformel, andere Anordnung (C₇H₁₆ hat 9 Isomere).</p>
+  <p><b>Siedetemperatur:</b> längere Kette → größere Oberfläche → stärkere Van-der-Waals-Kräfte → höherer Siedepunkt.</p>
+
+  <details><summary>Übung: 3-Methylpentan, Pent-2-en, Pent-1-in, Alkan mit 20 C</summary>
+    <pre>3-Methylpentan: CH₃–CH₂–CH(CH₃)–CH₂–CH₃   C₆H₁₄
+Pent-2-en:      CH₃–CH=CH–CH₂–CH₃         C₅H₁₀
+Pent-1-in:      CH≡C–CH₂–CH₂–CH₃          C₅H₈
+Alkan mit 20 C:                           C₂₀H₄₂</pre>
+  </details>
+</section>
+
+<!-- ============ C-ATOME ============ -->
+<section id="catome">
+  <span class="num">02</span>
+  <h2>Primäre, sekundäre, tertiäre C-Atome</h2>
+  <p>Zähle, wie viele <b>andere C-Atome</b> direkt an einem C hängen. H zählt nicht.</p>
+  <table>
+    <tr><th>C-Nachbarn</th><th>Typ</th><th>typisch</th></tr>
+    <tr><td>1</td><td>primär</td><td>CH₃– (Kettenende)</td></tr>
+    <tr><td>2</td><td>sekundär</td><td>–CH₂–</td></tr>
+    <tr><td>3</td><td>tertiär</td><td>&gt;CH– (Verzweigung)</td></tr>
+    <tr><td>4</td><td>quartär</td><td>&gt;C&lt;</td></tr>
+  </table>
+  <pre>CH₃–CH(CH₃)–CH₂–CH₃   →  3× primär, 1× sekundär (CH₂), 1× tertiär (CH)</pre>
+  <div class="merke"><strong>Merke</strong>Stabilität von Radikalen und Carbokationen: <b>tertiär &gt; sekundär &gt; primär</b>. Mehr Alkylnachbarn schieben mehr Elektronendichte hin (+I-Effekt).</div>
+</section>
+
+<!-- ============ SR ============ -->
+<section id="sr">
+  <span class="num">03</span>
+  <h2>Radikalische Substitution (SR) &amp; Halogenalkane</h2>
+  <p><b>Alkan + Halogen (unter UV-Licht) → Halogenalkan + Halogenwasserstoff.</b> Ein H wird gegen ein Halogen <b>ausgetauscht</b> (Substitution).</p>
+
+  <h3>Mechanismus: Propan + Brom</h3>
+  <pre>1. Kettenstart (homolytisch, Licht):
+   Br₂  →  2 Br·
+
+2. Kettenfortpflanzung:
+   CH₃–CH₂–CH₃ + Br·   →  CH₃–ĊH–CH₃ + HBr
+   CH₃–ĊH–CH₃  + Br₂   →  CH₃–CHBr–CH₃ + Br·
+
+3. Kettenabbruch (zwei Radikale treffen sich):
+   Br· + Br·           →  Br₂
+   CH₃–ĊH–CH₃ + Br·    →  CH₃–CHBr–CH₃
+
+Gesamt:  C₃H₈ + Br₂  →  C₃H₇Br + HBr</pre>
+  <p><b>Warum hält Schritt 2 die Kette am Laufen?</b> Dabei entsteht wieder ein Br·, das das nächste Propan angreifen kann.</p>
+
+  <h3>Welches Produkt?</h3>
+  <ul>
+    <li><b>1-Brompropan</b> CH₂Br–CH₂–CH₃ – Br am primären C</li>
+    <li><b>2-Brompropan</b> CH₃–CHBr–CH₃ – Br am sekundären C → <b>Hauptprodukt</b></li>
+  </ul>
+  <p>Entschieden wird im <b>ersten Fortpflanzungsschritt</b>: Das <b>sekundäre Radikal ist stabiler</b> (zwei Methylgruppen, +I-Effekt), also wird das mittlere H bevorzugt abgespalten.</p>
+  <p><b>Propyl- statt Propan-Radikal:</b> -an = ganzes Molekül, -yl = minus ein H (C₃H₇·).</p>
+
+  <details><summary>Übung: Methan + Chlor unter UV-Licht</summary>
+    <pre>Start:     Cl₂          →  2 Cl·
+Fortpfl.:  CH₄ + Cl·    →  CH₃· + HCl
+           CH₃· + Cl₂   →  CH₃Cl + Cl·
+Abbruch:   CH₃· + Cl·   →  CH₃Cl
+Produkt:   Chlormethan</pre>
+  </details>
+</section>
+
+<!-- ============ AE ============ -->
+<section id="ae">
+  <span class="num">04</span>
+  <h2>Elektrophile Addition (AE)</h2>
+  <p><b>Addition</b> = Anlagern: Die Doppelbindung geht auf, es entsteht <b>ein</b> Produkt, nichts fliegt raus.</p>
+  <p><b>Warum reagieren Alkene leicht?</b> Die π-Bindung ist schwach, und viele Elektronen auf engem Raum ziehen Elektrophile an.</p>
+
+  <h3>Mechanismus: Ethen + Brom</h3>
+  <ol>
+    <li><b>Polarisierung:</b> Br₂ nähert sich der Doppelbindung → Br<sup>δ+</sup>–Br<sup>δ−</sup></li>
+    <li><b>Elektrophiler Angriff:</b> π-Elektronen greifen Br<sup>δ+</sup> an, Br–Br spaltet heterolytisch → Carbokation (Bromonium-Ion) + Br⁻</li>
+    <li><b>Nukleophiler Angriff:</b> Br⁻ greift das C⁺ an → <b>1,2-Dibromethan</b></li>
+  </ol>
+  <p><b>Alkine:</b> Zweimal Addition möglich (Dreifach → Doppel → Einfach).</p>
+
+  <h3>Carbokation</h3>
+  <p>C-Atom mit nur <b>3 Bindungen</b> und positiver Ladung. Kurzlebiges Zwischenprodukt, „hungrig“ nach Elektronen.</p>
+
+  <h3>Propen + HBr &amp; Markownikow-Regel</h3>
+  <pre>CH₂ = CH – CH₃      + HBr
+2 H    1 H
+
+H⁺ an CH₂ → CH₃–C⁺H–CH₃  (sekundär, stabil)    → 2-Brompropan ✔ Hauptprodukt
+H⁺ an CH  → C⁺H₂–CH₂–CH₃ (primär, instabil)    → 1-Brompropan</pre>
+  <div class="merke"><strong>Markownikow-Regel</strong>Das H geht an das C der Doppelbindung, das <b>schon mehr H</b> hat. Grund: Dann landet das Plus auf dem C mit mehr C-Nachbarn, also entsteht das <b>stabilere Carbokation</b> (+I-Effekt der Alkylgruppen).</div>
+
+  <h3>Mechanismus mit Pfeilen (Klausur 4c)</h3>
+  <ol>
+    <li>Pfeil von der C=C-Doppelbindung zum H von HBr</li>
+    <li>Pfeil von der H–Br-Bindung zum Br → Br⁻</li>
+    <li>sekundäres Carbokation CH₃–C⁺H–CH₃</li>
+    <li>Pfeil vom freien Elektronenpaar des Br⁻ zum C⁺ → CH₃–CHBr–CH₃</li>
+  </ol>
+  <div class="achtung"><strong>Achtung</strong>Nach der Addition ist die Doppelbindung weg: Alk<b>en</b> → Alk<b>an</b>. But-1-en + HCl → 2-Chlor<b>butan</b>, nicht -buten.</div>
+</section>
+
+<!-- ============ ALKOHOLE ============ -->
+<section id="alkohole">
+  <span class="num">05</span>
+  <h2>Alkohole</h2>
+  <p>Funktionelle Gruppe: <b>Hydroxygruppe –OH</b> (kein OH⁻-Ion!). Allgemein CₙH₂ₙ₊₁OH.</p>
+
+  <h3>Benennung</h3>
+  <ul>
+    <li>Alkanname + <b>-ol</b>.</li>
+    <li>Das C mit OH bekommt die <b>kleinstmögliche</b> Zahl (Vorrang vor Seitenketten), muss aber nicht 1 sein.</li>
+    <li>Mehrwertige Alkohole: Ethan-1,2-diol (Glykol), Propan-1,2,3-triol (Glycerin).</li>
+  </ul>
+  <pre>CH₃–CH(OH)–CH(CH₃)–CH(CH₃)–CH₃  →  3,4-Dimethylpentan-2-ol
+CH₃–CH₂–CH(OH)–CH₃              →  Butan-2-ol</pre>
+
+  <h3>Primär · sekundär · tertiär</h3>
+  <table>
+    <tr><th>Typ</th><th>C mit OH hat</th><th>Beispiel</th></tr>
+    <tr><td>primär</td><td>1 C-Nachbarn</td><td>Propan-1-ol</td></tr>
+    <tr><td>sekundär</td><td>2 C-Nachbarn</td><td>Propan-2-ol</td></tr>
+    <tr><td>tertiär</td><td>3 C-Nachbarn</td><td>2-Methylpropan-2-ol</td></tr>
+  </table>
+
+  <h3>Siedetemperatur</h3>
+  <p>Alkohole sieden höher als Alkane: Die polare OH-Gruppe bildet <b>Wasserstoffbrücken</b> (dauerhaft, große Teilladungen, kleines H) – stärker als Van-der-Waals-Kräfte (kurz flackernde Mini-Ladungen). Bei langen Ketten wird der Unterschied kleiner, weil die Van-der-Waals-Kräfte wachsen, es aber nur eine OH-Gruppe gibt.</p>
+
+  <h3>Entstehung 1: Alken + Wasser (AE)</h3>
+  <pre>CH₂=CH₂ + H₂O  →  CH₃–CH₂–OH          (H⁺ greift an, dann OH⁻)
+CH₂=CH–CH₃ + H₂O → CH₃–CH(OH)–CH₃    (Markownikow → Propan-2-ol)</pre>
+
+  <h3>Entstehung 2: Nukleophile Substitution (SN)</h3>
+  <pre>CH₃–Br + OH⁻  →  CH₃–OH + Br⁻
+   δ+  δ−</pre>
+  <ol>
+    <li><b>Polarisierung:</b> C<sup>δ+</sup>–Br<sup>δ−</sup></li>
+    <li><b>Nukleophiler Angriff:</b> OH⁻ greift mit freiem Elektronenpaar das C<sup>δ+</sup> an</li>
+    <li><b>Abspaltung:</b> C darf nur 4 Bindungen haben → Br geht heterolytisch als Br⁻</li>
+  </ol>
+  <p><b>Zusammenhang:</b> Alkan →(SR)→ Halogenalkan →(SN)→ Alkohol; Alken →(AE)→ Alkohol.</p>
+
+  <h3>Alkoholate</h3>
+  <pre>2 C₂H₅OH + 2 Na  →  2 C₂H₅ONa + H₂      (Natriumethanolat)
+Oxidation:  2 Na → 2 Na⁺ + 2 e⁻
+Reduktion:  2 H⁺ + 2 e⁻ → H₂</pre>
+  <p>Das H der OH-Gruppe (δ+) wird durch das Metall ersetzt. <b>Redoxreaktion, keine Säure-Base-Reaktion.</b> Name: Metall + Alkohol + „-at“.</p>
+
+  <h3>Erlenmeyer-Regel</h3>
+  <p>An einem C-Atom kann nur <b>eine</b> OH-Gruppe stabil gebunden sein. Zwei OH am selben C → Wasser wird abgespalten, es entsteht eine C=O-Bindung.</p>
+  <pre>        OH                   O
+        |                    ‖
+CH₃ – C – H    →    CH₃ – C – H  +  H₂O
+        |
+        OH</pre>
+
+  <details><summary>Übungen mit Lösung</summary>
+    <pre>2 C₃H₇OH + 2 K  →  2 C₃H₇OK + H₂     (Kaliumpropanolat)
+C₂H₅Cl + OH⁻    →  C₂H₅OH + Cl⁻
+Propen + Wasser →  Propan-2-ol (Markownikow)</pre>
+  </details>
+</section>
+
+<!-- ============ CARBONSÄUREN ============ -->
+<section id="cs">
+  <span class="num">06</span>
+  <h2>Carbonsäuren</h2>
+  <p>Funktionelle Gruppe: <b>Carboxygruppe –COOH</b> = Carbonylgruppe (C=O) + Hydroxygruppe (–OH) am selben C. Der Rest R bestimmt die physikalischen Eigenschaften (z. B. Löslichkeit).</p>
+  <pre>       O
+       ‖
+ R  –  C – O – H</pre>
+
+  <h3>Benennung</h3>
+  <ul>
+    <li>Alkanname + <b>-säure</b>. Das C der COOH-Gruppe ist <b>immer C-1</b> (sie kann nur am Kettenende sitzen).</li>
+    <li>COOH hat Vorrang. Andere Gruppen werden Vorsilben: OH → <b>Hydroxy-</b>.</li>
+  </ul>
+  <table>
+    <tr><th>Formel</th><th>IUPAC</th><th>Trivialname</th></tr>
+    <tr><td>HCOOH</td><td>Methansäure</td><td>Ameisensäure</td></tr>
+    <tr><td>CH₃COOH</td><td>Ethansäure</td><td>Essigsäure</td></tr>
+    <tr><td>C₃H₇COOH</td><td>Butansäure</td><td>Buttersäure</td></tr>
+    <tr><td>CH₃–CH(OH)–COOH</td><td>2-Hydroxypropansäure</td><td>Milchsäure</td></tr>
+    <tr><td>HOOC–COOH</td><td>Ethandisäure</td><td>Oxalsäure</td></tr>
+  </table>
+
+  <h3>Protolyse mit Wasser (Brønsted)</h3>
+  <pre>CH₃COOH + H₂O  ⇌  CH₃COO⁻  +  H₃O⁺
+ Säure    Base    Acetat-    Oxonium-
+                  Anion      Ion</pre>
+  <ol>
+    <li><b>Polarisierung</b> der O–H-Bindung (O elektronegativer → H δ+)</li>
+    <li><b>Protonenübertragung</b>: heterolytisch, Elektronenpaar bleibt am O</li>
+    <li><b>Produkte</b>: Carboxylat-Anion + Oxonium-Ion</li>
+  </ol>
+  <p>Gleichgewicht, unvollständig → <b>schwache Säure</b>.</p>
+
+  <h3>Mesomerie</h3>
+  <pre>         O                  O⁻
+         ‖                  |
+  CH₃ – C – O⁻    ↔   CH₃ – C = O</pre>
+  <ul>
+    <li>Mehrere Lewis-Formeln (<b>Grenzstrukturen</b>), die sich <b>nur in der Lage der Elektronen</b> unterscheiden.</li>
+    <li>In Wirklichkeit liegt ein <b>Mittelding</b> vor: Ladung über beide O <b>delokalisiert</b>, beide C–O-Bindungen gleich lang.</li>
+    <li>↔ ist <b>kein Gleichgewicht</b>. Gesamtladung bleibt −1.</li>
+    <li>Voraussetzung: <b>konjugiertes System</b> (C=O direkt neben O⁻).</li>
+    <li>Folge: niedrigere Energie → stabileres Ion → H⁺ wird leichter abgegeben.</li>
+  </ul>
+  <p><b>Ethanol im Vergleich:</b> Ethanolat CH₃CH₂O⁻ hat keine Doppelbindung daneben → Ladung lokalisiert → instabil → Ethanol ist praktisch keine Säure.</p>
+  <div class="merke"><strong>Merksatz</strong>Je stabiler das entstehende Ion, desto leichter wird das Proton abgegeben und desto stärker ist die Säure.</div>
+
+  <h3>Induktiver Effekt</h3>
+  <table>
+    <tr><th></th><th>Wirkung aufs Anion</th><th>Säurestärke</th></tr>
+    <tr><td>Mesomerie</td><td>stabilisiert</td><td>↑</td></tr>
+    <tr><td>−I (Cl, F zieht)</td><td>stabilisiert</td><td>↑</td></tr>
+    <tr><td>+I (Alkyl schiebt)</td><td>destabilisiert</td><td>↓</td></tr>
+  </table>
+  <ul>
+    <li>−I wirkt stärker: mehr Gruppen, höhere EN, näher an COOH. Trichloressigsäure &gt; Chloressigsäure &gt; Essigsäure.</li>
+    <li>Längere Kette → stärkerer +I → schwächere Säure: Methansäure &gt; Ethansäure &gt; Propansäure.</li>
+  </ul>
+
+  <h3>Mehrwertige Carbonsäuren</h3>
+  <pre>HOOC–COOH + H₂O  ⇌  HOOC–COO⁻ + H₃O⁺
+HOOC–COO⁻ + H₂O  ⇌  ⁻OOC–COO⁻ + H₃O⁺</pre>
+
+  <details><summary>Übung: Propansäure + Wasser</summary>
+    <pre>CH₃CH₂COOH + H₂O  ⇌  CH₃CH₂COO⁻ + H₃O⁺
+Propansäure = Säure, Wasser = Base
+Produkte: Propanoat-Anion + Oxonium-Ion</pre>
+  </details>
+</section>
+
+<!-- ============ OXIDATIONSZAHLEN ============ -->
+<section id="ox">
+  <span class="num">07</span>
+  <h2>Oxidationszahlen</h2>
+  <p><b>Tauziehen:</b> Jede Bindung ist ein Seil mit 2 Elektronen, das elektronegativere Atom gewinnt. Für ein C-Atom:</p>
+  <table>
+    <tr><th>Bindung zu</th><th>Punkte für C</th></tr>
+    <tr><td>H</td><td>−1</td></tr>
+    <tr><td>C</td><td>0</td></tr>
+    <tr><td>O oder Halogen (je Strich)</td><td>+1</td></tr>
+    <tr><td>C=O (Doppelbindung)</td><td>+2</td></tr>
+  </table>
+  <p>Strukturformel mit allen Strichen zeichnen → 4 Striche eines C durchgehen → addieren → römisch schreiben.</p>
+  <table>
+    <tr><th>Molekül</th><th>OZ des C</th></tr>
+    <tr><td>CH₄</td><td>−IV</td></tr>
+    <tr><td>CH₃OH</td><td>−II</td></tr>
+    <tr><td>HCHO</td><td>0</td></tr>
+    <tr><td>HCOOH</td><td>+II</td></tr>
+    <tr><td>CO₂</td><td>+IV</td></tr>
+  </table>
+
+  <h3>Ethanol → Ethanal → Ethansäure</h3>
+  <table>
+    <tr><th></th><th>O-gebundenes C</th><th>Rechnung</th><th>OZ</th></tr>
+    <tr><td>Ethanol</td><td>2 H, 1 C, 1 O</td><td>−2 + 0 + 1</td><td>−I</td></tr>
+    <tr><td>Ethanal</td><td>1 H, 1 C, 1 =O</td><td>−1 + 0 + 2</td><td>+I</td></tr>
+    <tr><td>Ethansäure</td><td>1 C, 1 =O, 1 O</td><td>0 + 2 + 1</td><td>+III</td></tr>
+  </table>
+  <p>Das CH₃-C bleibt überall −III. Die OZ steigt je Schritt um 2 → <b>Oxidation</b>.</p>
+  <div class="merke"><strong>Oxidation &amp; Reduktion</strong>Oxidation = Elektronenabgabe = OZ steigt. Reduktion = Elektronenaufnahme = OZ sinkt. Immer gleichzeitig (Redox). Faustregel organisch: mehr O / weniger H am C → Oxidation.</div>
+
+  <details><summary>Übung: Propan-2-ol und Chlormethan</summary>
+    <pre>Propan-2-ol:  äußere C je −III, mittleres C: −1 + 0 + 0 + 1 = 0
+Chlormethan:  3× H, 1× Cl → −3 + 1 = −II</pre>
+  </details>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section id="quiz">
+  <span class="num">08</span>
+  <h2>Quiz</h2>
+  <p>Tippe eine Antwort an. <span id="score">0 / 0</span></p>
+  <div id="quizbox"></div>
+  <button id="reset" style="font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer">Neu starten</button>
+</section>
+
+</main>
+
+<footer>Chemie Q1 · Organische Chemie · Lernseite</footer>
+
+<script>
+const QUESTIONS = [
+  {q:"Welche allgemeine Summenformel haben Alkene mit einer Doppelbindung?", a:["CₙH₂ₙ₊₂","CₙH₂ₙ","CₙH₂ₙ₋₂"], c:1, w:"Alkene: CₙH₂ₙ. Alkane haben +2, Alkine −2."},
+  {q:"Wie heißt CH₃–C≡C–CH₃?", a:["But-1-in","But-2-in","But-2-en"], c:1, w:"Dreifachbindung → -in, sie liegt zwischen C2 und C3."},
+  {q:"Welches C in CH₃–CH(CH₃)–CH₂–CH₃ ist tertiär?", a:["das CH₂","das CH","jedes CH₃"], c:1, w:"Das CH hat drei C-Nachbarn."},
+  {q:"Was entsteht beim Kettenstart der SR von Brom?", a:["H⁺ und Br⁻","zwei Br-Radikale","ein Carbokation"], c:1, w:"Licht spaltet Br₂ homolytisch in 2 Br·."},
+  {q:"Hauptprodukt von Propan + Brom (Monobromierung)?", a:["1-Brompropan","2-Brompropan","1,2-Dibrompropan"], c:1, w:"Das sekundäre Radikal ist stabiler."},
+  {q:"Was ist ein Radikal?", a:["ein Teilchen mit voller Ladung","ein Teilchen mit ungepaartem Elektron","ein Teilchen mit Teilladung δ"], c:1, w:"Radikale sind ungeladen, aber haben ein einzelnes Elektron."},
+  {q:"Was greift bei der AE zuerst an?", a:["ein Nukleophil","ein Elektrophil","ein Radikal"], c:1, w:"Elektrophil (z. B. H⁺) greift die elektronenreiche Doppelbindung an."},
+  {q:"Propen + HBr: Hauptprodukt nach Markownikow?", a:["1-Brompropan","2-Brompropan","2-Brompropen"], c:1, w:"H an CH₂ → sekundäres Carbokation → Br an C2."},
+  {q:"Warum ist ein sekundäres Carbokation stabiler als ein primäres?", a:["mehr H-Atome am C⁺","mehr Alkylgruppen schieben Elektronen hin (+I)","weil es ein Radikal ist"], c:1, w:"Alkylgruppen stabilisieren die positive Ladung über den +I-Effekt."},
+  {q:"But-1-en + HCl ergibt …", a:["2-Chlorbuten","2-Chlorbutan","1-Chlorbutan"], c:1, w:"Nach der Addition ist die Doppelbindung weg → -an."},
+  {q:"Welcher Alkohol ist tertiär?", a:["Propan-1-ol","Propan-2-ol","2-Methylpropan-2-ol"], c:2, w:"Das C mit OH hat drei C-Nachbarn."},
+  {q:"Warum sieden Alkohole höher als Alkane?", a:["Wasserstoffbrücken","sie sind schwerer","Ionenbindungen"], c:0, w:"Die polare OH-Gruppe bildet Wasserstoffbrücken."},
+  {q:"CH₃Br + OH⁻ → CH₃OH + Br⁻ ist eine …", a:["elektrophile Addition","nukleophile Substitution","radikalische Substitution"], c:1, w:"Nukleophil OH⁻ ersetzt Br."},
+  {q:"Ethanol + Natrium ist eine …", a:["Säure-Base-Reaktion","Redoxreaktion","Addition"], c:1, w:"Na gibt Elektronen ab, H nimmt sie auf → Redox."},
+  {q:"Was sagt die Erlenmeyer-Regel?", a:["nur eine OH-Gruppe pro C-Atom stabil","H geht an das C mit mehr H","Carbonsäuren sind schwache Säuren"], c:0, w:"Zwei OH am selben C spalten Wasser ab."},
+  {q:"Welches Ion entsteht bei Essigsäure + Wasser neben H₃O⁺?", a:["Ethanolat","Acetat","Oxalat"], c:1, w:"CH₃COO⁻ = Acetat-Anion."},
+  {q:"Warum ist Ethansäure saurer als Ethanol?", a:["Das Carboxylat ist mesomeriestabilisiert","Ethanol hat mehr H","Ethansäure ist ein Radikal"], c:0, w:"Ladung über zwei O verteilt → stabiles Anion."},
+  {q:"Welche Säure ist am stärksten?", a:["Essigsäure","Propansäure","Trichloressigsäure"], c:2, w:"Drei Cl mit −I-Effekt stabilisieren das Anion."},
+  {q:"Oxidationszahl des O-gebundenen C in Ethanal?", a:["−I","+I","+III"], c:1, w:"1 H (−1), 1 C (0), =O (+2) → +I."},
+  {q:"Eine steigende Oxidationszahl bedeutet …", a:["Reduktion","Oxidation","keine Reaktion"], c:1, w:"Oxidation = Elektronenabgabe = OZ steigt."}
+];
+let answered=0, correct=0;
+function render(){
+  answered=0; correct=0;
+  const box=document.getElementById('quizbox'); box.innerHTML='';
+  QUESTIONS.forEach((item,i)=>{
+    const d=document.createElement('div'); d.className='q';
+    d.innerHTML='<p>'+(i+1)+'. '+item.q+'</p>';
+    item.a.forEach((txt,j)=>{
+      const b=document.createElement('button'); b.textContent=txt;
+      b.onclick=()=>{
+        if(d.classList.contains('done')) return;
+        d.classList.add('done'); answered++;
+        if(j===item.c){b.classList.add('right'); correct++;}
+        else{b.classList.add('wrong'); d.querySelectorAll('button')[item.c].classList.add('right');}
+        d.querySelectorAll('button').forEach(x=>x.disabled=true);
+        updateScore();
+      };
+      d.appendChild(b);
+    });
+    const w=document.createElement('div'); w.className='why'; w.textContent=item.w; d.appendChild(w);
+    box.appendChild(d);
+  });
+  updateScore();
+}
+function updateScore(){document.getElementById('score').textContent=correct+' / '+answered+(answered===QUESTIONS.length?'  ·  fertig!':'');}
+document.getElementById('reset').onclick=render;
+render();
+</script>
+</body>
+</html>

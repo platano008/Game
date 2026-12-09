@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chemie Quiz</title>
+<link rel="stylesheet" href="style.css?v=1796799208">
+<style>
+  html,body{height:100%;overflow:hidden}
+  html{font-size:clamp(14px,calc(.55vw + .7vh + 6px),22px)}
+  .start{position:relative;height:100dvh;display:grid;place-items:center;padding:1.5rem}
+  .menu{position:relative;z-index:1;width:min(38rem,100%);display:flex;flex-direction:column;gap:clamp(1rem,3vh,1.6rem)}
+  .menu h1{margin:0 0 .4rem;text-align:center;font:400 clamp(2.4rem,min(9vw,9vh),4.6rem)/.9 var(--display);text-transform:uppercase;color:var(--ink)}
+  .menu .step{text-decoration:none}
+  .menu .step{grid-template-columns:1fr}
+  .menu .step .txt{font-size:clamp(1.6rem,min(6vw,5.4vh),2.6rem)}
+  .menu .step .txt small{font-size:.85rem;margin-top:.5rem}
+  .menu .step .card{padding:clamp(1.4rem,4vh,2.2rem) clamp(1.3rem,3vw,2rem);border-radius:1.6rem}
+  .menu .step .go{font-size:2rem}
+</style>
+</head>
+<body>
+<div class="start">
+  <div class="menu">
+    <h1>Chemie Quiz</h1>
+    <a class="step cur" href="play.html">
+      <span class="card"><span class="txt">Mitspielen<small>Übungen, Molekül-Baukasten &amp; Quiz</small></span><span class="go">→</span></span></a>
+    <a class="step avatar" href="play.html?avatar">
+      <span class="card"><span class="txt">Avatar bearbeiten<small id="avtxt">Foto, Name, Rahmen &amp; Begleiter</small></span><span class="go">→</span></span></a>
+  </div>
+  <div class="roamlayer" id="meadow"></div>
+</div>
+<script src="net.js?v=1796799208"></script>
+<script src="avatar.js?v=1796799208"></script>
+<script src="pets.js?v=1796799208"></script>
+<script src="snow.js?v=1796806520" defer></script>
+<script>
+  if (LOCAL_MODE) document.querySelectorAll("a.step").forEach((a) => { const u = new URL(a.href); u.searchParams.set("local", "1"); a.href = u.href; });
+  const me = loadProfile();
+  if (me) document.getElementById("avtxt").textContent = "Du spielst als " + me.name + ".";
+  // Begleiter laufen frei herum (der eigene mit Namen) und weichen Titel und Knöpfen aus
+  const mine = me && me.pet ? me.pet : null;
+  petRoam(document.getElementById("meadow"),
+    (mine ? [{ id: mine, name: me.name }] : []).concat(PETS.map((p) => p.id).filter((id) => id !== mine).map((id) => ({ id }))).slice(0, 6),
+    ".menu h1, .menu .step");
+</script>
+</body>
+</html>
