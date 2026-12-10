@@ -39,7 +39,7 @@ document.getElementById("name").textContent = WHO === "mira" ? "Mira" : "Lotte";
 document.title = WHO === "mira" ? "Mira" : "Lotte";
 for (const [k, n] of [["lotte", "Lotte"], ["mira", "Mira"]]) { const b = document.createElement("button"); b.textContent = n; if (k === WHO) b.className = "on"; b.onclick = () => { location.search = "?f=" + k; }; document.getElementById("who").append(b); }
 const ANIMS = [
-  ["idle", "Stehen", 8], ["walk", "Laufen", 11], ["walkdown", "Nach vorne", 10], ["walkup", "Nach hinten", 10],
+  ["idle", "Stehen", 8], ["walk", "Laufen →", 11], ["walkleft", "Laufen ←", 11], ["walkdown", "Nach vorne", 10], ["walkup", "Nach hinten", 10],
   ["run", "Rennen", 14], ["jump", "Springen", 14], ["hurt", "Aua", 12], ["sleep", "Schlafen", 4],
 ];
 const POSES = ["pose_a", "pose_b", "pose_c", "pose_d"];
@@ -47,10 +47,10 @@ const c = document.getElementById("c"), g = c.getContext("2d");
 let F, imgs = {}, cur = "idle", zoom = 4, t0 = performance.now();
 
 function load(name, i) {
-  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png?v=17"; });
+  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png?v=18"; });
 }
 async function init() {
-  F = await (await fetch(DIR + "frames.json?v=17")).json();
+  F = await (await fetch(DIR + "frames.json?v=18")).json();
   for (const k of Object.keys(F)) imgs[k] = await Promise.all(F[k].map((_, i) => load(k, i)));
   const bar = document.getElementById("anims");
   for (const [k, label] of ANIMS) {
@@ -67,7 +67,7 @@ async function init() {
   }
   const P = document.getElementById("poses");
   for (const k of POSES) if (imgs[k]) imgs[k].forEach((im) => P.append(big(im)));
-  for (const k of ["idle", "walk", "walkdown", "walkup", "run", "jump", "hurt", "sleep"]) if (imgs[k]) imgs[k].forEach((im) => P.append(big(im)));
+  for (const k of ["idle", "walk", "walkleft", "walkdown", "walkup", "run", "jump", "hurt", "sleep"]) if (imgs[k]) imgs[k].forEach((im) => P.append(big(im)));
   size(); mark(); requestAnimationFrame(draw);
 }
 function big(im) { const e = im.cloneNode(); e.style.width = im.naturalWidth * 4 + "px"; e.style.height = im.naturalHeight * 4 + "px"; return e; }
