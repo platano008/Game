@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lotte</title>
+<style>
+  :root{--bg:#f6f1ec;--ink:#7a3e3a;--line:#e3c9c2}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.3 ui-rounded,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  header{display:flex;align-items:center;gap:.8rem;padding:1rem 1.2rem .4rem}
+  header a{color:var(--ink);text-decoration:none;font-size:1.4rem}
+  h1{margin:0;font-size:1.3rem}
+  .stage{display:flex;justify-content:center;padding:.5rem 0 0}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  .bar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;padding:.8rem 1rem}
+  button{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:999px;padding:.55rem 1.1rem;cursor:pointer}
+  button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  h2{font-size:1rem;margin:1.4rem 1.2rem .4rem;border-bottom:2px solid var(--line);padding-bottom:.3rem}
+  .poses{display:flex;flex-wrap:wrap;gap:1rem;padding:0 1.2rem 2rem;align-items:flex-end}
+  .poses img{image-rendering:pixelated;display:block}
+</style>
+</head>
+<body>
+<header><a href="index.html">←</a><h1>Lotte</h1></header>
+<div class="stage"><canvas id="c"></canvas></div>
+<div class="bar" id="anims"></div>
+<div class="bar" id="zoom"></div>
+<h2>Alle Posen</h2>
+<div class="poses" id="poses"></div>
+<script>
+// Lotte 1:1 aus Pauls Sprite-Sheets: jedes Bild ist ein unveränderter Ausschnitt (figur/lotte/*.png),
+// nur der Hintergrund ist durchsichtig. Kein Verkleinern, keine Farben geändert.
+const DIR = "figur/lotte/";
+const ANIMS = [
+  ["idle", "Stehen", 6], ["walk", "Laufen", 10], ["run", "Rennen", 12],
+  ["jump", "Springen", 9], ["hurt", "Aua", 7], ["sleep", "Schlafen", 2.5],
+];
+const POSES = ["pose_a", "pose_b", "pose_c", "pose_d"];
+const c = document.getElementById("c"), g = c.getContext("2d");
+let F, imgs = {}, cur = "idle", zoom = 2, t0 = performance.now();
+
+function load(name, i) {
+  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png"; });
+}
+async function init() {
+  F = await (await fetch(DIR + "frames.json")).json();
+  for (const k of Object.keys(F)) imgs[k] = await Promise.all(F[k].map((_, i) => load(k, i)));
+  const bar = document.getElementById("anims");
+  for (const [k, label] of ANIMS) {
+    const b = document.createElement("button"); b.textContent = label; b.dataset.k = k;
+    b.onclick = () => { cur = k; t0 = performance.now(); mark(); };
+    bar.append(b);
+  }
+  const zb = document.getElementById("zoom");
+  for (const z of [1, 2]) {
+    const b = document.createElement("button"); b.textContent = z + "×"; b.dataset.z = z;
+    b.onclick = () => { zoom = z; size(); mark(); };
+    zb.append(b);
+  }
+  const P = document.getElementById("poses");
+  for (const k of POSES) imgs[k].forEach((im) => P.append(im.cloneNode()));
+  for (const k of ["idle", "walk", "run", "jump", "hurt", "sleep"]) imgs[k].forEach((im) => P.append(im.cloneNode()));
+  size(); mark(); requestAnimationFrame(draw);
+}
+function mark() {
+  document.querySelectorAll("#anims button").forEach((b) => b.classList.toggle("on", b.dataset.k === cur));
+  document.querySelectorAll("#zoom button").forEach((b) => b.classList.toggle("on", +b.dataset.z === zoom));
+}
+function size() {
+  // Platz für das breiteste Bild und den höchsten Sprung
+  const W = 240, H = 300;
+  c.width = W; c.height = H;
+  c.style.width = W * zoom + "px"; c.style.height = H * zoom + "px";
+}
+function draw(now) {
+  const fps = ANIMS.find((a) => a[0] === cur)[2];
+  const list = F[cur], i = Math.floor(((now - t0) / 1000) * fps) % list.length, f = list[i], im = imgs[cur][i];
+  g.fillStyle = "#f6f1ec"; g.fillRect(0, 0, c.width, c.height);
+  const ground = c.height - 20;
+  g.drawImage(im, Math.round(c.width / 2 - f.ax), ground - f.h + 1 + f.dy);
+  requestAnimationFrame(draw);
+}
+init();
+</script>
+</body>
+</html>
