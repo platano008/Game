@@ -1,6 +1,7 @@
 # Lotte Laufzyklus von der Seite, mit Gelenken: Oberschenkel, Knie, Unterschenkel (Socke), Schuh, Arm mit Ellenbogen.
 # Oberkoerper und Kopf sind Pauls Pixel; Beine und Arm werden in seinen Farben pro Bild neu gezeichnet.
 import numpy as np, math, json, sys, os
+from limb import limb, paste_rot, MAT
 from PIL import Image
 SD=np.array(Image.open('ref/side_q.png').convert('RGBA'))
 def H(c): return np.array([int(c[i:i+2],16) for i in (1,3,5)]+[255],np.uint8)
@@ -60,9 +61,10 @@ def leg(C,hip,thigh,bend,dark=0,TL=11,SLn=11):
     knee=(hip[0]+TL*math.sin(a1),hip[1]+TL*math.cos(a1))
     ank=(knee[0]+SLn*math.sin(a2),knee[1]+SLn*math.cos(a2))
     L=np.zeros_like(C)
-    capsule(L,ank,knee,6,SO,dark); capsule(L,knee,hip,7,SK,dark)
-    m=L[...,3]>0
-    # Schuh: Spitze senkt sich, wenn der Unterschenkel nach hinten zeigt
+    # ein Stueck: Oberschenkel (Haut) geht am Knie ohne Naht in den Unterschenkel (Socke) ueber
+    sock_start=(knee[0]+1.5*math.sin(a2),knee[1]+1.5*math.cos(a2))
+    limb(L,[(hip,knee,7.2,6.6,'skin'),(sock_start,ank,6.6,6.0,'sock')],dark=dark,
+         crease=(knee[0],knee[1],1.6) if bend>25 else None)
     sang=max(-35,min(30,(thigh-bend)*0.9)) if bend>8 else 0
     s,piv=rot(shoe,-sang,ANK)
     ox=round(ank[0]-piv[0]); oy=round(ank[1]-piv[1])
@@ -73,32 +75,27 @@ def leg(C,hip,thigh,bend,dark=0,TL=11,SLn=11):
             q=s[y,x].copy()
             if dark: q[:3]=(q[:3]*0.82).astype(np.uint8)
             L[yy,xx]=q
-    m=L[...,3]>0
-    # Umriss: Haut orange, Socke dunkel
-    P=np.pad(m,1); ring=(~m)&(P[2:,1:-1]|P[:-2,1:-1]|P[1:-1,2:]|P[1:-1,:-2])
-    for y,x in zip(*np.where(ring)):
-        L[y,x]=SK[2] if y<knee[1]+1 else SO[3]
     C[L[...,3]>0]=L[L[...,3]>0]
-    return max(np.where(L[...,3]>0)[0])     # unterste Zeile (Fuss)
-def arm_draw(C,sh,ang,elbow):
+    return max(np.where(L[...,3]>0)[0])
+HT=[".ooo..","oSSSo.","oSSSSo","oSSsSo","oSSsso",".oSso.","..oo.."]
+HCOL={'S':H('#fdddc7'),'s':H('#faad92'),'o':H('#ca6a39')}
+HAND=np.zeros((len(HT),6,4),np.uint8)
+for y,r in enumerate(HT):
+    for x,ch in enumerate(r):
+        if ch in HCOL: HAND[y,x]=HCOL[ch]
+def arm_draw(C,sh,ang,elbow,attach=None):
     a1=math.radians(ang); a2=math.radians(ang+elbow)
     el=(sh[0]+11*math.sin(a1),sh[1]+11*math.cos(a1))
     wr=(el[0]+10*math.sin(a2),el[1]+10*math.cos(a2))
-    L=np.zeros_like(C)
-    capsule(L,sh,el,7,SL); capsule(L,el,wr,6,SL)
-    # Manschette
-    cx,cy=el[0]+8.5*math.sin(a2),el[1]+8.5*math.cos(a2)
-    for y in range(int(cy-3),int(cy+4)):
-        for x in range(int(cx-3),int(cx+4)):
-            if L[y,x,3] and abs((x-cx)*math.sin(a2)+(y-cy)*math.cos(a2))<1.0: L[y,x]=SL[2]
-    hx,hy=wr[0]+2*math.sin(a2),wr[1]+2*math.cos(a2)
-    for y in range(int(hy-3),int(hy+3)):
-        for x in range(int(hx-3),int(hx+3)):
-            if (x-hx)**2+((y-hy)*1.2)**2<=5: L[y,x]=SK[0] if x<hx+0.5 else SK[1]
-    m=L[...,3]>0; P=np.pad(m,1); ring=(~m)&(P[2:,1:-1]|P[:-2,1:-1]|P[1:-1,2:]|P[1:-1,:-2])
-    for y,x in zip(*np.where(ring)):
-        L[y,x]=SK[2] if math.hypot(x-hx,y-hy)<3.5 else SL[3]
-    C[m|ring]=L[m|ring]
+    s0=(sh[0]-1.5*math.sin(a1),sh[1]-1.5*math.cos(a1))
+    limb(C,[(s0,el,7.5,7,'sleeve'),(el,wr,7,6.5,'sleeve')],attach=attach,crease=(el[0],el[1],1.8) if elbow>15 else None)
+    for k in range(-4,5):
+        for dd in (1.2,2.0):
+            x=wr[0]-dd*math.sin(a2)+k*math.cos(a2)*0.5; y=wr[1]-dd*math.cos(a2)-k*math.sin(a2)*0.5
+            X,Y=round(x),round(y)
+            if 0<=Y<C.shape[0] and 0<=X<C.shape[1] and C[Y,X,3] and tuple(C[Y,X,:3])!=tuple(MAT['sleeve']['line'][:3]):
+                C[Y,X]=MAT['sleeve']['cols'][3] if dd<1.5 else MAT['sleeve']['cols'][2]
+    paste_rot(C,HAND,(2.5,0),(wr[0]-0.5*math.sin(a2),wr[1]-0.5*math.cos(a2)),-(ang+elbow))
 def sway_tail(img,dx):
     if dx==0: return img
     img=img.copy(); y0,y1,x0,x1=10,34,0,13
@@ -133,9 +130,9 @@ for (aT,aB,bT,bB,arm_a,arm_e,tl) in KEYS:
     bot=max(botA,botB)
     body=sway_tail(up,-tl if tl>0 else 0)
     U=np.zeros_like(C); U[OY:OY+body.shape[0],OX:OX+body.shape[1]]=body
-    A=np.zeros_like(C); arm_draw(A,(OX+19,OY+31),arm_a,arm_e)
     F=np.zeros_like(C)
-    for L in (T,T2,U,A): F[L[...,3]>0]=L[L[...,3]>0]
+    for L in (T,T2,U): F[L[...,3]>0]=L[L[...,3]>0]
+    arm_draw(F,(OX+19,OY+31),arm_a,arm_e,attach=U[...,3]>0)
     # so verschieben, dass der tiefste Fuss auf dem Boden steht
     shift=(CH+19)-bot
     out=np.zeros((CH,CW,4),np.uint8)
