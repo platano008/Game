@@ -87,6 +87,25 @@ def frame(a1,a2,eyes=0):
     U=rotsprite(upper,a1,SHP,C.shape,sh)
     F=rotsprite(fore,a1+a2,ELB,C.shape,el)
     A=np.zeros_like(C)
+    # Oberarm voller machen: Huelle aus Oberarm + Schulterkuppe + Achsel am Koerper, mit Stoff gefuellt
+    from scipy.spatial import ConvexHull
+    pts=[(x,y) for y,x in zip(*np.where(U[...,3]>0))]
+    if a1>12:
+        anchors=[(sh[0]-2.5,sh[1]-2.5),(sh[0]+0.5,sh[1]-3),(P+33.0,P+38.0+min(4,a1/25)),(P+31.5,P+36.0)]
+        allp=np.array(pts+anchors,float)
+        hull=ConvexHull(allp); eq=hull.equations
+        ys,xs=np.mgrid[0:C.shape[0],0:C.shape[1]]
+        inside=np.all(eq[:,0][:,None,None]*(xs+0.5)[None]+eq[:,1][:,None,None]*(ys+0.5)[None]+eq[:,2][:,None,None]<=0.3,axis=0)
+        # untere Seite (zum Boden) im Schatten
+        dirx,diry=math.sin(math.radians(90-a1+90)),0
+        for y,x in zip(*np.where(inside)):
+            if not U[y,x,3]:
+                below=(y+0.5)-(sh[1]+(x+0.5-sh[0])*math.tan(math.radians(max(1,min(89,90-a1+0.0))))) if False else 0
+                A[y,x]=WHITE
+        # Schattenkante auf der Unterseite der Huelle
+        m=inside.copy()
+        for y,x in zip(*np.where(m)):
+            if y+1<C.shape[0] and not m[y+1,x] and not U[y,x,3]: A[y,x]=FOLD
     for L in (U,F): A[L[...,3]>0]=L[L[...,3]>0]
     # Gelenke fuellen: Schulter und Ellenbogen rund in Ärmelweiss
     for (cx,cy,rr) in ((sh[0],sh[1]+1,3.2),(el[0],el[1],3.3)):
