@@ -64,41 +64,6 @@ if 'side_b_rects' in CFG:
     SD_B=Lg.copy(); SD_B[~Bm]=0; SD_A=Lg.copy(); SD_A[Bm]=0
 OXF=(CW-FR.shape[1])//2; OXS=(CW-SD.shape[1])//2; OY=CH-FR.shape[0]
 frames={}
-def front(up=FR_UP,bob=0,dx=0,squat=0,closed=False):
-    C=canvas(); U=closed_front(up) if closed else up
-    put(C,U,OY+bob+squat,OXF+dx)
-    for Lg in (FR_L,FR_R):
-        L2=Lg.copy()
-        if squat:  # Oberschenkel kuerzer
-            L2=np.concatenate([Lg[:HIP],Lg[HIP+squat:],np.zeros((squat,)+Lg.shape[1:],np.uint8)])
-            put(C,L2,OY+squat,OXF+dx)
-        else: put(C,L2,OY,OXF+dx)
-    return C
-def side(bob=0,sa=0,la=0,sb=0,lb=0,lean=0,up=0,squat=0,closed=False):
-    C=canvas(); U=closed_side(SD_UP) if closed else SD_UP
-    # hinteres Bein zuerst
-    leg(C,SD_B,OY-up,OXS,shear=sb,lift=lb)
-    put(C,U,OY+bob-up+squat,OXS+lean)
-    leg(C,SD_A,OY-up,OXS,shear=sa,lift=la)
-    return C
-# Stehen
-frames['idle']=[front(),front(),front(bob=1),front(bob=1),front(),front(closed=True)]
-# Laufen (Seite): Beine schwingen gegeneinander
-W=[(-2,0,2,0,0),(-1,0,1,2,-1),(1,0,-1,1,0),(2,0,-2,0,0),(1,2,-1,0,-1),(-1,1,1,0,0)]
-frames['walk']=[side(bob=b,sa=sa,la=la,sb=sb,lb=lb) for sa,la,sb,lb,b in W]
-R=[(-4,0,4,2,0),(-2,1,2,4,-1),(2,2,-2,1,-2),(4,2,-4,0,0),(2,4,-2,1,-1),(-2,1,2,2,-2)]
-frames['run']=[side(bob=b,sa=sa,la=la,sb=sb,lb=lb,lean=1) for sa,la,sb,lb,b in R]
-# Springen
-frames['jump']=[side(squat=3),side(up=6,la=3,lb=2,sa=1,sb=-1),side(up=12,la=4,lb=4,sa=2,sb=-2,closed=True),
-                side(up=9,la=2,lb=3),side(up=3,la=1,lb=1),side(squat=2)]
-# Aua
-frames['hurt']=[front(),front(closed=True,dx=-1),front(closed=True,dx=1),front(closed=True,squat=2),front(closed=True,squat=3),front(closed=True)]
-# Schlafen: hinsetzen-artig, dann liegen (Seitenbild um 90 Grad gedreht – verlustfrei)
-lie=np.ascontiguousarray(np.rot90(closed_side(SD),k=1))   # Kopf links, Gesicht nach oben, Fuesse rechts
-def lying(b=0):
-    C=canvas(92,40); put(C,lie,40-lie.shape[0]+b,(92-lie.shape[1])//2); return C
-frames['sleep']=[front(closed=True,squat=3),lying(),lying(),lying(-1)]
-# Posen
 back_up=FR_UP.copy()
 for (y0,y1,x0,x1) in CFG.get('back_clear',[]):        # Schleife/Stern vorne weg
     for y in range(y0,y1):
@@ -118,10 +83,144 @@ for x in range(FR.shape[1]):
 for sx in CFG['strands']:
     for y in range(CFG['crown']+3,hy-1):
         if back_up[y,sx,3] and tuple(back_up[y,sx])==tuple(HB): back_up[y,sx]=HS
+
+import math
+NECK_F=CFG.get('neck_front',27); NECK_S=CFG.get('neck_side',27)
+def lid(A, boxes, rows, frac):
+    # Augenlid: frac 0 = offen, 0.5 = halb, 1 = zu
+    if frac<=0: return A
+    A=A.copy(); y0e,y1e,yl=rows
+    if frac>=1:
+        for (x0,x1) in boxes:
+            for y in range(y0e,y1e):
+                for x in range(x0,x1+1):
+                    if A[y,x,3] and not HAIRP(A[y,x]): A[y,x]=SKIN
+            for x in range(x0+1,x1): A[yl,x]=LINE
+            A[yl-1,x0]=LINE; A[yl-1,x1]=LINE
+        return A
+    ym=y0e+int((yl-y0e)*frac)+1
+    for (x0,x1) in boxes:
+        for y in range(y0e,ym):
+            for x in range(x0,x1+1):
+                if A[y,x,3] and not HAIRP(A[y,x]): A[y,x]=SKIN
+        for x in range(x0,x1+1):
+            if A[ym,x,3] and not HAIRP(A[ym,x]): A[ym,x]=LINE
+    return A
+def sway(A, rects, dxs):
+    # Zoepfe: Haarpixel im Rechteck nach unten zunehmend verschieben
+    if not rects: return A
+    A=A.copy()
+    for (y0,y1,x0,x1),dx in zip(rects,dxs):
+        if dx==0: continue
+        sub=A[y0:y1,x0:x1].copy(); m=np.zeros(sub.shape[:2],bool)
+        for y in range(sub.shape[0]):
+            for x in range(sub.shape[1]):
+                if sub[y,x,3] and HAIRP(sub[y,x]) or (sub[y,x,3] and sub[y,x,0]>200 and sub[y,x,0]-sub[y,x,2]>40): m[y,x]=True
+        for y in range(sub.shape[0]):
+            t=y/max(1,sub.shape[0]-1); sh=int(round(dx*t))
+            if sh==0: continue
+            row=sub[y]; mm=m[y]
+            for x in range(sub.shape[1]):
+                if mm[x]:
+                    xx=x0+x+sh
+                    if 0<=xx<A.shape[1]: A[y0+y,xx]=row[x]
+    return A
+EYES_F=CFG['eyes_front']; ROWS=CFG['eye_rows']; EYE_S=[CFG['eye_side']]
+def compose_front(up, legs, hb=0, tb=0, dx=0, eyes=0.0, tails=(0,0), legL=(0,0), legR=(0,0), squat=0):
+    C=canvas()
+    U=lid(up,EYES_F,ROWS,eyes)
+    U=sway(U,CFG.get('tails_front',[]),tails)
+    torso=U.copy(); torso[:NECK_F]=0
+    head=U.copy(); hm=np.zeros(U.shape[:2],bool); hm[:NECK_F+2]=True
+    for (y0,y1,x0,x1) in CFG.get('tails_front',[]):
+        sub=U[y0:y1,x0:x1]; hm[y0:y1,x0:x1]|=np.array([[sub[y,x,3]>0 and HAIRP(sub[y,x]) for x in range(sub.shape[1])] for y in range(sub.shape[0])],bool)
+    head[~hm]=0
+    Lg,Rg=legs
+    leg(C,Lg,OY,OXF+dx,shear=legL[0],lift=legL[1]+squat)
+    leg(C,Rg,OY,OXF+dx,shear=legR[0],lift=legR[1]+squat)
+    put(C,torso,OY+tb+squat,OXF+dx)
+    put(C,head,OY+hb+squat,OXF+dx)
+    return C
+def compose_side(hb=0,tb=0,sa=0,la=0,sb=0,lb=0,lean=0,up=0,squat=0,eyes=0.0,tail=0,img=None):
+    C=canvas(); U=lid(SD_UP if img is None else img,EYE_S,ROWS,eyes)
+    U=sway(U,[CFG['tail_side']] if 'tail_side' in CFG else [],[tail])
+    torso=U.copy(); torso[:NECK_S]=0; head=U.copy(); hm=np.zeros(U.shape[:2],bool); hm[:NECK_S+2]=True
+    if 'tail_side' in CFG:
+        y0,y1,x0,x1=CFG['tail_side']; sub=U[y0:y1,x0:x1]
+        hm[y0:y1,x0:x1]|=np.array([[sub[y,x,3]>0 and HAIRP(sub[y,x]) for x in range(sub.shape[1])] for y in range(sub.shape[0])],bool)
+    head[~hm]=0
+    leg(C,SD_B,OY-up,OXS,shear=sb,lift=lb+squat)
+    put(C,torso,OY-up+tb+squat,OXS+lean)
+    put(C,head,OY-up+hb+squat,OXS+lean+(1 if lean>1 else 0))
+    leg(C,SD_A,OY-up,OXS,shear=sa,lift=la+squat)
+    return C
+def lag(seq,i,k=1): return seq[(i-k)%len(seq)]
+# ---- Stehen: 16 Bilder, Atmen (Koerper, dann Kopf), Zoepfe schwingen nach, Blinzeln mit Zwischenbild
+N=16; breath=[0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0]
+tl=[0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0]
+blink={12:0.5,13:1,14:0.5}
+frames['idle']=[compose_front(FR_UP,(FR_L,FR_R),tb=breath[i],hb=lag(breath,i),eyes=blink.get(i,0),tails=(-lag(tl,i),lag(tl,i))) for i in range(N)]
+# ---- Laufen seitlich: 12 Bilder, Beine als Sinus, Koerper tief bei weitem Schritt, Kopf und Zopf verzoegert
+N=12; walk=[]
+bobs=[]
+for i in range(N):
+    p=2*math.pi*i/N; s_=math.sin(p)
+    bobs.append(1 if abs(s_)>0.75 else 0)
+for i in range(N):
+    p=2*math.pi*i/N; s_=math.sin(p); c_=math.cos(p)
+    sa=round(3*s_); sb=-round(2*s_); la=max(0,round(2.2*c_)); lb=max(0,round(-2.2*c_))
+    walk.append(compose_side(tb=bobs[i],hb=lag(bobs,i),sa=sa,la=la,sb=sb,lb=lb,tail=min(0,round(-1.4*math.sin(p-1.2)))))
+frames['walk']=walk
+# ---- Rennen: 10 Bilder, weite Schritte, nach vorn gelehnt
+N=10; run=[]; rb=[]
+for i in range(N):
+    p=2*math.pi*i/N; rb.append(1 if abs(math.sin(p))>0.7 else (0 if abs(math.sin(p))>0.3 else -1))
+for i in range(N):
+    p=2*math.pi*i/N; s_=math.sin(p); c_=math.cos(p)
+    sa=round(5*s_); sb=-sa; la=max(0,round(4*c_)); lb=max(0,round(-4*c_))
+    run.append(compose_side(tb=rb[i],hb=lag(rb,i),sa=sa,la=la,sb=round(sb*0.7),lb=lb,lean=1,tail=min(0,round(-2*math.sin(p-1.2))-1)))
+frames['run']=run
+# ---- Laufen nach vorne / nach hinten: 12 Bilder, Beine heben sich abwechselnd
+def walk_front(up,legs,eyes=0):
+    out=[]; N=12; bb=[]
+    for i in range(N):
+        p=2*math.pi*i/N; bb.append(1 if abs(math.cos(p))>0.85 else 0)
+    for i in range(N):
+        p=2*math.pi*i/N
+        lL=max(0,round(3*math.sin(p))); lR=max(0,round(-3*math.sin(p)))
+        out.append(compose_front(up,legs,tb=bb[i],hb=lag(bb,i),eyes=eyes,legL=(0,lL),legR=(0,lR),
+                                 tails=(min(0,round(-1.2*math.sin(p-1))),max(0,round(1.2*math.sin(p-1+math.pi))))))
+    return out
+frames['walkdown']=walk_front(FR_UP,(FR_L,FR_R))
+frames['walkup']=walk_front(back_up,(FR_L,FR_R))
+# ---- Springen: 16 Bilder mit Ausholen, Absprung, Flug, Landung
+J=[ (0,0,0,0,0),(0,1,0,0,0),(0,2,0,0,0),(0,3,0,0,0),(0,2,0,0,0),(3,0,1,1,0),(8,0,2,2,0),(12,0,3,3,0),
+    (14,0,3,3,1),(15,0,3,3,1),(14,0,2,3,1),(11,0,1,2,0),(6,0,0,1,0),(1,0,0,0,0),(0,3,0,0,0),(0,1,0,0,0)]
+jump=[]; prev=0
+for i,(up,sq,la,lb,cl) in enumerate(J):
+    hb=1 if (i>0 and J[i-1][0]>up) else (-0 if up>prev else 0)
+    jump.append(compose_side(up=up,squat=sq,la=la,lb=lb,sa=1 if up>4 else 0,sb=-1 if up>4 else 0,
+                             eyes=1 if cl else 0,hb=0,tail=(-1 if up!=prev else 0)))
+    prev=up
+frames['jump']=jump
+# ---- Aua: 10 Bilder, zusammenzucken, wackeln, langsam wieder aufrichten
+Hs=[(0,0,0),(0,1,1),(-1,2,1),(1,2,1),(-1,2,1),(1,1,1),(0,1,0.5),(0,1,0),(0,0,0),(0,0,0)]
+frames['hurt']=[compose_front(FR_UP,(FR_L,FR_R),dx=dx,squat=sq,eyes=e,tails=(min(0,dx),max(0,dx))) for dx,sq,e in Hs]
+# ---- Schlafen: 12 Bilder, liegt und atmet (Brust hebt sich), Augen zu
+lie=np.ascontiguousarray(np.rot90(lid(SD,EYE_S,ROWS,1),k=1))
+def lying(b=0):
+    C=canvas(92,40); L=lie.copy()
+    if b:
+        # Brust/Bauch (mittleres Drittel) eine Zeile anheben
+        w=L.shape[1]; x0=int(w*0.35); x1=int(w*0.62)
+        seg=L[:,x0:x1].copy(); L[:,x0:x1]=0; L[:-1,x0:x1][seg[1:,:,3]>0]=seg[1:][seg[1:,:,3]>0]
+    put(C,L,40-L.shape[0],(92-L.shape[1])//2); return C
+br=[0,0,0,1,1,1,1,1,0,0,0,0]
+frames['sleep']=[lying(b) for b in br]
 def back():
     C=canvas(); put(C,back_up,OY,OXF); put(C,FR_L,OY,OXF); put(C,FR_R,OY,OXF); return C
-sdm=side(); sdm=sdm[:,::-1].copy()
-frames['pose_a']=[front(),side(),sdm,back(),front(closed=True)]
+sdm=compose_side()[:,::-1].copy()
+frames['pose_a']=[compose_front(FR_UP,(FR_L,FR_R)),compose_side(),sdm,back(),compose_front(FR_UP,(FR_L,FR_R),eyes=1)]
 info={}
 for k,L in frames.items():
     info[k]=[]
