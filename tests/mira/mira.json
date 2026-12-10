@@ -1,0 +1,5 @@
+{"out":"/home/claude/game/figur/mira","front":"/home/claude/mira/ref/front_9.png","side":"/home/claude/mira/ref/side_9.png",
+ "hip":58,"split_front":20,"split_side":19,"skin":"#fad6c0","line":"#4a1c1c","dress":"#fcf9f4",
+ "eye_rows":[16,22,19],"eyes_front":[[11,18],[22,29]],"eye_side":[19,25],
+ "hair_test":"p[0]>110 and p[1]<90","hair_base":"#b83030","hair_shade":"#901c1b","hair_line":"#44191e",
+ "head_bottom":27,"crown":13,"face_x":[8,32],"strands":[13,20,27],"back_clear":[[33,46,14,27]]}
