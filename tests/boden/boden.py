@@ -3,7 +3,14 @@
 import numpy as np, random, math, os
 from PIL import Image
 T=32
-def H(c): return np.array([int(c[i:i+2],16) for i in (1,3,5)]+[255],np.uint8)
+import colorsys
+PASTELL=dict(sat=0.72,lift=0.40)
+def H(c):
+    r,g,b=[int(c[i:i+2],16)/255 for i in (1,3,5)]
+    h,l,s=colorsys.rgb_to_hls(r,g,b)
+    s*=PASTELL['sat']; l=l+(0.86-l)*PASTELL['lift']        # weniger kraeftig, heller, Abstufungen bleiben
+    r,g,b=colorsys.hls_to_rgb(h,l,s)
+    return np.array([round(r*255),round(g*255),round(b*255),255],np.uint8)
 class Tile:
     def __init__(s,base): s.a=np.zeros((T,T,4),np.uint8); s.a[:]=H(base)
     def set(s,x,y,c): s.a[int(y)%T,int(x)%T]=H(c) if isinstance(c,str) else c
@@ -166,11 +173,11 @@ for j,name in enumerate(SETS):
             prev.paste(Image.fromarray(rr.choice(tiles[name]).a),(j*(cols*T+gap)+c*T,r*T))
     prev.alpha_composite(lotte,(j*(cols*T+gap)+cols*T//2-27,H_-100-8))
 prev=prev.resize((W_*sc,H_*sc),Image.NEAREST)
-prev.save('/home/claude/shots/Boden-Vorschau.png')
+prev.save('/home/claude/shots/Boden-Pastell-Vorschau.png')
 # Einzelkacheln gross
 big=Image.new('RGBA',(len(SETS)*3*(T*6+10),T*6),(255,255,255,255)); x=0
 for name in SETS:
     for t in tiles[name]:
         big.paste(Image.fromarray(t.a).resize((T*6,T*6),Image.NEAREST),(x,0)); x+=T*6+10
-big.save('/home/claude/shots/Boden-Kacheln.png')
+big.save('/home/claude/shots/Boden-Pastell-Kacheln.png')
 print('ok')
