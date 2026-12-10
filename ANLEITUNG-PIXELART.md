@@ -110,3 +110,5 @@ Weitere Regeln:
 - **Rundung durch Schatten.** Den Rand zur rechten Kante hin 1–2 Töne dunkler machen, den linken Rand heller.
 - **Keine Andeutungen.** Angedeutete einzelne Steine im Putz sehen wie Fehler aus. Lieber freie Fläche lassen und stattdessen einen Gegenstand davorstellen (Bank, Busch).
 - **Vorschau prüfen.** Nach jedem Schritt die Vorschau ansehen und gezielt 5 Punkte verbessern. Drei Runden haben den Unterschied gemacht.
+- **Tiefe zeigen (Paul will das so).** Häuser in 3/4-Ansicht: Front gerade, eine Seitenwand geht im 2:1-Winkel nach hinten rechts oben (je 2 px nach rechts 1 px nach oben). Die Seite liegt 2 Töne dunkler. Die Dachfläche wird als eigene schräge Ebene gezeichnet, die Giebelseite mit Fachwerk und einer dicken hinteren Dachkante.
+- **Flächen als eigene Raster.** Texturen (Steine, Fenster, Fachwerk) werden in den Koordinaten der jeweiligen Fläche gezeichnet und dann geschert. So bekommen Fenster und Steinreihen auf der Seite automatisch die richtige Schräge.
