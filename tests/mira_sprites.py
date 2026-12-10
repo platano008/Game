@@ -73,6 +73,49 @@ def blush_side(Hd,ey,ex,flip=False):
     y=ey+4; x=int(round(ex))+(-1 if flip else 1)
     if 0<=y<Hd.shape[0] and 0<=x<Hd.shape[1] and Hd[y,x,3]: Hd[y,x,:3]=BLUSH
 blush_side(MC['S'],CAN['S']['ey'],CAN['S']['ex']-2); blush_side(MC['Sc'],CAN['S']['ey'],CAN['S']['ex']-2)
+
+# ---------- runde Seiten- und Rueckenkoepfe aus Miras Vorderkopf (gleiche Bob-Form)
+def is_hair_px(p): return p[3]>0 and int(p[0])>120 and int(p[1])<110 and int(p[0])-int(p[2])>40
+def back_head():
+    Hd=FH.copy(); h,w,_=Hd.shape
+    for y in range(0,22):
+        row=[x for x in range(w) if Hd[y,x,3]]
+        if not row: continue
+        x0,x1=min(row),max(row)
+        for x in range(x0+1,x1):
+            p=Hd[y,x]
+            if not is_hair_px(p) or y>=13:
+                Hd[y,x,:3]=HAIR[1] if x>=27 else HAIR[2]; Hd[y,x,3]=255
+        Hd[y,x0,:3]=HAIR[0]; Hd[y,x1,:3]=HAIR[0]
+    # unterer Haarrand dunkel
+    for x in range(w):
+        ys=[y for y in range(0,22) if Hd[y,x,3]]
+        if ys: Hd[max(ys),x,:3]=HAIR[0]
+    # Nacken + Kopfhoerer-Buegel von hinten
+    for y in range(22,27):
+        for x in range(w):
+            p=Hd[y,x]
+            if p[3] and Lum(p)>150: Hd[y,x,:3]=SKINF
+    return Hd
+def side_head():
+    Hd=back_head(); h,w,_=Hd.shape
+    SKO=H('#ba631d')
+    # Gesicht vorne rechts
+    for y in range(13,21):
+        for x in range(25,32):
+            if Hd[y,x,3]: Hd[y,x,:3]=SKINF
+    for y in range(13,21): Hd[y,32,:3]=SKO; Hd[y,32,3]=255
+    for x in range(26,32): Hd[21,x,:3]=SKO; Hd[21,x,3]=255
+    Hd[20,32,3]=0; Hd[21,31,3]=0
+    # Pony ueber dem Gesicht, Strähne an der Wange
+    for x in range(24,33): Hd[13,x,:3]=HAIR[2]; Hd[12,x,:3]=HAIR[2]; Hd[12,x,3]=Hd[13,x,3]=255
+    Hd[12,32,:3]=HAIR[0]; Hd[13,32,:3]=HAIR[0]
+    for y in range(13,20): Hd[y,25,:3]=HAIR[2]; Hd[y,24,:3]=HAIR[0]
+    # Auge zu + Wange
+    for x in (28,29,30): Hd[16,x,:3]=EYE
+    Hd[15,27,:3]=EYE; Hd[17,30,:3]=BLUSH; Hd[17,31,:3]=BLUSH
+    return Hd
+MB=back_head(); MS=side_head()
 # ---------- Koerper umfaerben
 def body_recolor(a, neck, view):
     h,w,_=a.shape; C=BL.classmap(a)
@@ -144,18 +187,14 @@ for nm,fr in F.items():
             star(o,f['neck']+2,int(round(chin_x)))
             o,t,l=paste(o,FH,int(chin_y-FCY),int(round(chin_x-FCX)))
         else:
-            Hd=MC[v]
-            if v in ('S','Sc','SL'):
-                Hd=Hd.copy(); cy=Cn['ey']+6; cx=int(round(Cn['ex']))
-                for dx in range(-3,2):
-                    x=cx+dx if v!='SL' else cx-dx
-                    for y in (cy+1,cy+2):
-                        if 0<=x<Hd.shape[1] and y<Hd.shape[0]: Hd[y,x,:3]=PH[0] if y==cy+1 else PH[1]; Hd[y,x,3]=255
+            if v=='B':
+                ny=hd['hy']+Cn['ey']; nx=hd['hx']+Cn['ex']
+                o,t,l=paste(o,MB,int(ny-21),int(round(nx-20)))
             else:
-                Hd=Hd.copy(); cy=Cn['ey']; cx=int(round(Cn['ex']))
-                for x in range(cx-5,cx+6):
-                    Hd[cy+1,x,:3]=PH[0]; Hd[cy+1,x,3]=255
-            o,t,l=paste(o,Hd,hd['hy'],hd['hx'])
+                Hd=MS if v!='SL' else MS[:,::-1].copy()
+                fx=29 if v!='SL' else MS.shape[1]-1-29
+                cy=hd['hy']+Cn['ey']+7; cx=hd['hx']+Cn['ex']
+                o,t,l=paste(o,Hd,int(cy-21),int(round(cx-fx)))
         al=o[...,3]>0; lab,k=nd.label(al,structure=np.ones((3,3))); sz=nd.sum(al,lab,range(1,k+1))
         for j,s_ in enumerate(sz):
             if s_<8: o[lab==j+1]=0

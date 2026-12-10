@@ -47,10 +47,10 @@ const c = document.getElementById("c"), g = c.getContext("2d");
 let F, imgs = {}, cur = "idle", zoom = 4, t0 = performance.now();
 
 function load(name, i) {
-  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png?v=10"; });
+  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png?v=11"; });
 }
 async function init() {
-  F = await (await fetch(DIR + "frames.json?v=10")).json();
+  F = await (await fetch(DIR + "frames.json?v=11")).json();
   for (const k of Object.keys(F)) imgs[k] = await Promise.all(F[k].map((_, i) => load(k, i)));
   const bar = document.getElementById("anims");
   for (const [k, label] of ANIMS) {
