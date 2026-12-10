@@ -85,7 +85,7 @@ for n in ['jump3','pose_b5']: V[n]='Sc'
 V['pose_a2']='SL'
 for n in ['pose_a3','pose_a4','pose_d3']: V[n]='B'
 PROTECT={'pose_b2':[(11,17,31,40),(14,24,27,33)],'pose_c4':[(10,22,0,4),(14,22,30,40)]}
-log={}
+log={}; NECK={}
 def hairmask(A):
     r=A[...,0].astype(int); g=A[...,1].astype(int); b=A[...,2].astype(int)
     return (A[...,3]>0)&(r-b>=30)&(g>b+3)&(r>110)
@@ -129,6 +129,7 @@ def fix(n, v):
     al=A[...,3]>0; lab,k=nd.label(al,structure=np.ones((3,3))); sz=nd.sum(al,lab,range(1,k+1))
     for i,s_ in enumerate(sz):
         if s_<6: A[lab==i+1]=0
+    NECK[n]=int(chin+3+t)
     return A,(t,l)
 out=json.load(open(SRC+'/frames.json'))
 for nm,fr in F.items():
@@ -137,7 +138,7 @@ for nm,fr in F.items():
         if n in V:
             A,sh=fix(n,V[n])
             if sh:
-                out[nm][i]['h']=A.shape[0]; out[nm][i]['w']=A.shape[1]; out[nm][i]['ax']=f['ax']+sh[1]
+                out[nm][i]['h']=A.shape[0]; out[nm][i]['w']=A.shape[1]; out[nm][i]['ax']=f['ax']+sh[1]; out[nm][i]['neck']=NECK[n]
             else: print('no eyes',n); A=load(n)
         else: A=load(n)
         Image.fromarray(A).save(f'{DST}/{n}.png')
