@@ -61,7 +61,20 @@ def closed(view, eyes, fillbox):
         H[yy,xa+1:xb]=line; H[yy+1,xa]=line; H[yy+1,xb]=line
     CAN[view+'c']=dict(H=H,ey=c['ey'],ex=c['ex'])
 make_canon('idle0','F'); make_canon('walk3','S'); make_canon('pose_a3','B')
-closed('F',[(18,12,16),(18,19,23)],(16,20,11,24)); closed('S',[(17,14,18)],(15,19,14,19))
+
+def hx(c): return np.array([int(c[i:i+2],16) for i in (0,2,4)]+[255],np.uint8)
+def put(view, pts):
+    H=CAN[view]['H']
+    for (y,x,c) in pts: H[y,x]=hx(c)
+SK,SH,OL='fae8d9','f8dcca','b86255'
+# Kinn vorne (Koordinaten wie idle0): runde Wange, kleiner Mund, klare Linie unter dem Kinn
+put('F', [(21,x,SK) for x in range(14,21)]+[(21,17,'e3957b')]
+        +[(22,14,OL)]+[(22,x,SK) for x in range(15,20)]+[(22,15,SH),(22,19,SH),(22,20,OL)]
+        +[(23,x,OL) for x in range(15,20)])
+# Kinn seitlich (Koordinaten wie walk3)
+put('S', [(22,x,SK) for x in range(16,19)]+[(22,19,SH),(22,20,OL),(21,19,SK)]
+        +[(23,x,'965547') for x in range(16,20)])
+closed('F',[(18,12,16),(18,19,23)],(15,20,11,24)); closed('S',[(17,14,18)],(15,19,14,19))
 CAN['SL']=dict(H=CAN['S']['H'][:,::-1].copy(),ey=CAN['S']['ey'],ex=CAN['S']['H'].shape[1]-1-CAN['S']['ex'])
 V={}
 for n in ['idle0','idle1','idle2','idle3','idle4','idle5','hurt0','hurt4','hurt5','sleep0','pose_a0','pose_a1','pose_b1','pose_b2','pose_b3','pose_c0','pose_c1','pose_c5','pose_d0','pose_d1']: V[n]='F'
