@@ -116,8 +116,48 @@ def side_head():
     Hd[15,27,:3]=EYE; Hd[17,30,:3]=BLUSH; Hd[17,31,:3]=BLUSH
     return Hd
 import sys; sys.path.insert(0,'/home/claude/mira'); import heads as HH
-MB=HH.draw(HH.BACK); MS=HH.draw(HH.SIDE)
+
+
+# ---------- Miras Koepfe aus Pauls neuem Bild (vorne + Seite, Raster 9 px)
+def head_from(path, chin):
+    A=np.array(Image.open(path).convert('RGBA'))[:35].copy()
+    for y in range(chin+1,A.shape[0]):
+        for x in range(A.shape[1]):
+            p=A[y,x]
+            if not p[3]: continue
+            r,g,b=int(p[0]),int(p[1]),int(p[2])
+            if Lum(p)>175 and not (r-b>45 and g<200): A[y,x]=0     # Kleid/Stern weg
+    al=A[...,3]>0; lab,k=nd.label(al,structure=np.ones((3,3)))
+    if k>1:
+        sz=nd.sum(al,lab,range(1,k+1)); A[lab!=1+int(np.argmax(sz))]=0
+    return A
+FH=head_from('/home/claude/mira/ref/front_9.png',26); FCY,FCX=26,20.0
+MS=head_from('/home/claude/mira/ref/side_9.png',26); SEX,SCY=21.0,26
+def back_from_front():
+    Hd=FH[:27].copy(); h,w,_=Hd.shape
+    for y in range(8,h):
+        xs=[x for x in range(w) if Hd[y,x,3]]
+        if not xs: continue
+        for x in range(min(xs),max(xs)+1):
+            p=Hd[y,x]
+            if not (p[3] and int(p[0])>110 and int(p[1])<90 and int(p[0])-int(p[2])>40):
+                Hd[y,x,:3]=HAIR[2]; Hd[y,x,3]=255
+    for x in range(w):
+        ys=[y for y in range(h) if Hd[y,x,3]]
+        if ys: Hd[max(ys),x,:3]=H('#44191e')
+    # Strähnen
+    for sx in (13,20,27):
+        for y in range(15,25):
+            if Hd[y,sx,3]: Hd[y,sx,:3]=HAIR[1]
+    ph=HH.draw(HH.BACK)[19:]
+    B=np.zeros((h+ph.shape[0]-1,w,4),np.uint8); B[:h]=Hd
+    ox=int(round(20-12))
+    for y in range(ph.shape[0]):
+        for x in range(ph.shape[1]):
+            if ph[y,x,3] and 0<=x+ox<w and not B[h-1+y,x+ox,3]: B[h-1+y,x+ox]=ph[y,x]
+    return B
 # ---------- Koerper umfaerben
+MB=back_from_front()
 def body_recolor(a, neck, view):
     h,w,_=a.shape; C=BL.classmap(a)
     out=a.copy()
@@ -154,8 +194,8 @@ def star(o,y,x):
             if ch!='.' and 0<=yy<o.shape[0] and 0<=xx<o.shape[1] and o[yy,xx,3]:
                 o[yy,xx,:3]=H('#c69472') if ch=='a' else H('#eabb98')
 def paste(A,Hd,oy,ox):
-    h,w,_=A.shape; t=max(0,-oy); l=max(0,-ox); r=max(0,ox+Hd.shape[1]-w)
-    B=np.zeros((h+t,w+l+r,4),np.uint8); B[t:t+h,l:l+w]=A
+    h,w,_=A.shape; t=max(0,-oy); l=max(0,-ox); r=max(0,ox+Hd.shape[1]-w); bt=max(0,oy+Hd.shape[0]-h)
+    B=np.zeros((h+t+bt,w+l+r,4),np.uint8); B[t:t+h,l:l+w]=A
     ys,xs=np.where(Hd[...,3]>0); B[ys+oy+t,xs+ox+l]=Hd[ys,xs]
     return B,t,l
 out=json.loads(json.dumps(F))
@@ -190,12 +230,12 @@ for nm,fr in F.items():
         else:
             if v=='B':
                 ny=hd['hy']+Cn['ey']; nx=hd['hx']+Cn['ex']
-                o,t,l=paste(o,MB,int(ny-18),int(round(nx-12)))
+                o,t,l=paste(o,MB,int(ny-26),int(round(nx-20)))
             else:
                 Hd=MS if v!='SL' else MS[:,::-1].copy()
-                fx=20 if v!='SL' else MS.shape[1]-1-20
-                ey=hd['hy']+Cn['ey']; ex=hd['hx']+Cn['ex']
-                o,t,l=paste(o,Hd,int(ey-14),int(round(ex-fx)))
+                fx=SEX if v!='SL' else MS.shape[1]-1-SEX
+                cy=hd['hy']+Cn['ey']+7; ex=hd['hx']+Cn['ex']
+                o,t,l=paste(o,Hd,int(cy-SCY),int(round(ex-fx)))
         al=o[...,3]>0; lab,k=nd.label(al,structure=np.ones((3,3))); sz=nd.sum(al,lab,range(1,k+1))
         for j,s_ in enumerate(sz):
             if s_<8: o[lab==j+1]=0
