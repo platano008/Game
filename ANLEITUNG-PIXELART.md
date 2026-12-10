@@ -103,3 +103,10 @@ Weitere Regeln:
   - Haus-Sprites liegen in `figur/dinge/haeuser/` mit transparentem Rand, unten am Boden ausgerichtet.
   - Das Skript liegt in `tests/<thema>/`.
 - **Vorschau.** Immer neben Lotte, auf hellgrünem Grund, 3× vergrößert.
+
+## 9. Gelernt beim Cottage (Dez. 2026)
+
+- **Dachform.** Ein Strohdach mit rechteckigem Umriss wirkt wie ein Brotlaib. Die Seiten müssen nach oben einlaufen (Trapez mit runder Kurve), damit es wie ein Walmdach aussieht.
+- **Rundung durch Schatten.** Den Rand zur rechten Kante hin 1–2 Töne dunkler machen, den linken Rand heller.
+- **Keine Andeutungen.** Angedeutete einzelne Steine im Putz sehen wie Fehler aus. Lieber freie Fläche lassen und stattdessen einen Gegenstand davorstellen (Bank, Busch).
+- **Vorschau prüfen.** Nach jedem Schritt die Vorschau ansehen und gezielt 5 Punkte verbessern. Drei Runden haben den Unterschied gemacht.
