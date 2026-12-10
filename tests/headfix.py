@@ -70,9 +70,8 @@ SK,SH,OL='fae8d9','f8dcca','b86255'; D='8a4c3f'
 # Kinn vorne (Koordinaten wie idle0): runde Wange, kleiner Mund, klare Linie unter dem Kinn
 D='8a4c3f'
 put('F', [(20,13,'e4c3b4'),(20,21,'e4c3b4')]
-        +[(21,13,D)]+[(21,x,SK) for x in range(14,21)]+[(21,21,D),(21,14,SH),(21,20,SH),(21,17,'e3957b')]
-        +[(22,14,D)]+[(22,x,SK) for x in range(15,20)]+[(22,15,SH),(22,19,SH),(22,20,D)]
-        +[(23,x,D) for x in range(15,20)]+[(24,x,'e4c3b4') for x in range(16,19)])
+        +[(21,x,SK) for x in range(14,21)]+[(21,14,SH),(21,20,SH)]
+        +[(22,14,OL)]+[(22,x,D) for x in range(15,20)]+[(22,20,OL)])
 # Kinn seitlich (Koordinaten wie walk3)
 put('S', [(21,19,SK),(21,20,D)]+[(22,x,SK) for x in range(16,20)]+[(22,20,D)]
         +[(23,x,D) for x in range(16,20)]+[(23,15,'e4c3b4'),(24,15,'e4c3b4'),(24,16,'e4c3b4')])
