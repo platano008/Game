@@ -115,7 +115,8 @@ def side_head():
     for x in (28,29,30): Hd[16,x,:3]=EYE
     Hd[15,27,:3]=EYE; Hd[17,30,:3]=BLUSH; Hd[17,31,:3]=BLUSH
     return Hd
-MB=back_head(); MS=side_head()
+import sys; sys.path.insert(0,'/home/claude/mira'); import heads as HH
+MB=HH.draw(HH.BACK); MS=HH.draw(HH.SIDE)
 # ---------- Koerper umfaerben
 def body_recolor(a, neck, view):
     h,w,_=a.shape; C=BL.classmap(a)
@@ -189,12 +190,12 @@ for nm,fr in F.items():
         else:
             if v=='B':
                 ny=hd['hy']+Cn['ey']; nx=hd['hx']+Cn['ex']
-                o,t,l=paste(o,MB,int(ny-21),int(round(nx-20)))
+                o,t,l=paste(o,MB,int(ny-18),int(round(nx-12)))
             else:
                 Hd=MS if v!='SL' else MS[:,::-1].copy()
-                fx=29 if v!='SL' else MS.shape[1]-1-29
-                cy=hd['hy']+Cn['ey']+7; cx=hd['hx']+Cn['ex']
-                o,t,l=paste(o,Hd,int(cy-21),int(round(cx-fx)))
+                fx=20 if v!='SL' else MS.shape[1]-1-20
+                ey=hd['hy']+Cn['ey']; ex=hd['hx']+Cn['ex']
+                o,t,l=paste(o,Hd,int(ey-14),int(round(ex-fx)))
         al=o[...,3]>0; lab,k=nd.label(al,structure=np.ones((3,3))); sz=nd.sum(al,lab,range(1,k+1))
         for j,s_ in enumerate(sz):
             if s_<8: o[lab==j+1]=0
