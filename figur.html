@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lotte</title>
+<title>Figuren</title>
 <style>
   :root{--bg:#f6f1ec;--ink:#7a3e3a;--line:#e3c9c2}
   *{box-sizing:border-box}
@@ -22,7 +22,8 @@
 </style>
 </head>
 <body>
-<header><a href="index.html">←</a><h1>Lotte</h1></header>
+<header><a href="index.html">←</a><h1 id="name">Lotte</h1></header>
+<div class="bar" id="who"></div>
 <div class="stage"><canvas id="c"></canvas></div>
 <div class="bar" id="anims"></div>
 <div class="bar" id="zoom"></div>
@@ -32,7 +33,11 @@
 // Lotte aus Pauls Sprite-Sheets, aufgeräumt: jedes Bild ist auf sein Pixelraster zurückgerechnet
 // (1 Datei-Pixel = 1 Kunst-Pixel, figur/lotte/*.png). Angezeigt wird immer mit ganzzahligem Zoom,
 // damit alle Pixel scharf, viereckig und gleich groß sind. Die unveränderten Ausschnitte liegen in figur/lotte-original/.
-const DIR = "figur/lotte/";
+const WHO = new URLSearchParams(location.search).get("f") === "mira" ? "mira" : "lotte";
+const DIR = "figur/" + WHO + "/";
+document.getElementById("name").textContent = WHO === "mira" ? "Mira" : "Lotte";
+document.title = WHO === "mira" ? "Mira" : "Lotte";
+for (const [k, n] of [["lotte", "Lotte"], ["mira", "Mira"]]) { const b = document.createElement("button"); b.textContent = n; if (k === WHO) b.className = "on"; b.onclick = () => { location.search = "?f=" + k; }; document.getElementById("who").append(b); }
 const ANIMS = [
   ["idle", "Stehen", 6], ["walk", "Laufen", 10], ["run", "Rennen", 12],
   ["jump", "Springen", 9], ["hurt", "Aua", 7], ["sleep", "Schlafen", 2.5],
@@ -42,10 +47,10 @@ const c = document.getElementById("c"), g = c.getContext("2d");
 let F, imgs = {}, cur = "idle", zoom = 4, t0 = performance.now();
 
 function load(name, i) {
-  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png?v=9"; });
+  return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = DIR + name + i + ".png?v=10"; });
 }
 async function init() {
-  F = await (await fetch(DIR + "frames.json?v=9")).json();
+  F = await (await fetch(DIR + "frames.json?v=10")).json();
   for (const k of Object.keys(F)) imgs[k] = await Promise.all(F[k].map((_, i) => load(k, i)));
   const bar = document.getElementById("anims");
   for (const [k, label] of ANIMS) {
